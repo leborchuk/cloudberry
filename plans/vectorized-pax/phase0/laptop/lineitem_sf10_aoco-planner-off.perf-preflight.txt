@@ -1,0 +1,26 @@
+
+ Performance counter stats for 'true':
+
+              0.32 msec task-clock                                                            
+         1,140,813      cpu_atom/cycles/                                                      
+     <not counted>      cpu_core/cycles/                                                        (0.00%)
+           839,231      cpu_atom/instructions/                                                
+     <not counted>      cpu_core/instructions/                                                  (0.00%)
+           154,823      cpu_atom/branches/                                                    
+     <not counted>      cpu_core/branches/                                                      (0.00%)
+             7,521      cpu_atom/branch-misses/                                               
+     <not counted>      cpu_core/branch-misses/                                                 (0.00%)
+            24,208      cpu_atom/cache-references/                                            
+     <not counted>      cpu_core/cache-references/                                              (0.00%)
+             5,494      cpu_atom/cache-misses/                                                
+     <not counted>      cpu_core/cache-misses/                                                  (0.00%)
+                 0      context-switches                                                      
+                 0      cpu-migrations                                                        
+                52      page-faults                                                           
+
+       0.000931675 seconds time elapsed
+
+       0.000000000 seconds user
+       0.000960000 seconds sys
+
+

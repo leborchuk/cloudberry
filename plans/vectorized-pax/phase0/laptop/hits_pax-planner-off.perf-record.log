@@ -1,0 +1,2 @@
+[ perf record: Woken up 1 times to write data ]
+[ perf record: Captured and wrote 0.759 MB /home/xifos/git/cloudberry-leborchuk/plans/vectorized-pax/phase0/laptop/hits_pax-planner-off.perf.data (87 samples) ]

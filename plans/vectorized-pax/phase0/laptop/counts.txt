@@ -1,0 +1,8 @@
+hits_heap|1000000
+hits_ao|1000000
+hits_aoco|1000000
+hits_pax|1000000
+lineitem_sf10_heap|59986052
+lineitem_sf10_ao|59986052
+lineitem_sf10_aoco|59986052
+lineitem_sf10_pax|59986052

@@ -1,0 +1,14 @@
+WARNING:  
+  tpch extension installed.
+  Default data_dir is /tmp/tpch_data — this may be too small for large scale factors.
+  To change it:  SELECT tpch.config('data_dir', '/your/path');
+  One-shot:      CALL tpch.run(scale := 1, parallel := 4);
+  Step by step:  SELECT tpch.gen_schema();
+                 SELECT tpch.gen_data(1, 4);
+                 SELECT tpch.load_data(4);
+                 SELECT tpch.gen_query(1);
+                 SELECT tpch.bench();
+CREATE EXTENSION
+NOTICE:  Data generation completed in 19.247828 seconds
+/tmp/cb-phase0/input
+Generated .tbl files at SF=10 (parallel=4) in /tmp/cb-phase0/input

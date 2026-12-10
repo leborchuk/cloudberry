@@ -1,0 +1,1221 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 21  of event 'cpu_atom/cycles/u'
+# Event count (approx.): 148372632
+#
+# Overhead  Command   Shared Object  Symbol                                                                                         
+# ........  ........  .............  ...............................................................................................
+#
+    21.83%  postgres  postgres       [.] ExecScan
+            |          
+            |--15.44%--ExecScan
+            |          ExecProcNodeGPDB
+            |          ExecProcNode (inlined)
+            |          fetch_input_tuple
+            |          agg_retrieve_direct (inlined)
+            |          ExecAgg
+            |          ExecProcNodeGPDB
+            |          ExecProcNode (inlined)
+            |          execMotionSender (inlined)
+            |          ExecMotion
+            |          ExecProcNodeGPDB
+            |          ExecProcNode (inlined)
+            |          ExecutePlan
+            |          standard_ExecutorRun
+            |          ExecutorRun
+            |          PortalRunSelect
+            |          PortalRun
+            |          exec_mpp_query
+            |          PostgresMain
+            |          BackendRun (inlined)
+            |          BackendStartup (inlined)
+            |          ServerLoop.isra.0
+            |          PostmasterMain
+            |          main
+            |          __libc_start_call_main
+            |          __libc_start_main@@GLIBC_2.34
+            |          _start
+            |          
+             --6.39%--MemoryContextSwitchTo (inlined)
+                       ExecEvalExprSwitchContext (inlined)
+                       ExecProject (inlined)
+                       ExecScan
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       fetch_input_tuple
+                       agg_retrieve_direct (inlined)
+                       ExecAgg
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       execMotionSender (inlined)
+                       ExecMotion
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       ExecutePlan
+                       standard_ExecutorRun
+                       ExecutorRun
+                       PortalRunSelect
+                       PortalRun
+                       exec_mpp_query
+                       PostgresMain
+                       BackendRun (inlined)
+                       BackendStartup (inlined)
+                       ServerLoop.isra.0
+                       PostmasterMain
+                       main
+                       __libc_start_call_main
+                       __libc_start_main@@GLIBC_2.34
+                       _start
+
+    20.57%  postgres  pax.so         [.] pax::OrcGroup::ReadTuple(TupleTableSlot*)
+            |          
+            |--10.18%--pax::PaxColumns::GetRows() const (inlined)
+            |          pax::OrcGroup::ReadTuple(TupleTableSlot*)
+            |          pax::OrcReader::ReadTuple(TupleTableSlot*)
+            |          pax::TableReader::ReadTuple(TupleTableSlot*)
+            |          pax::PaxScanDesc::GetNextSlot(TupleTableSlot*)
+            |          pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+            |          table_scan_getnextslot (inlined)
+            |          SeqNext
+            |          ExecScan
+            |          ExecProcNodeGPDB
+            |          ExecProcNode (inlined)
+            |          fetch_input_tuple
+            |          agg_retrieve_direct (inlined)
+            |          ExecAgg
+            |          ExecProcNodeGPDB
+            |          ExecProcNode (inlined)
+            |          execMotionSender (inlined)
+            |          ExecMotion
+            |          ExecProcNodeGPDB
+            |          ExecProcNode (inlined)
+            |          ExecutePlan
+            |          standard_ExecutorRun
+            |          ExecutorRun
+            |          PortalRunSelect
+            |          PortalRun
+            |          exec_mpp_query
+            |          PostgresMain
+            |          BackendRun (inlined)
+            |          BackendStartup (inlined)
+            |          ServerLoop.isra.0
+            |          PostmasterMain
+            |          main
+            |          __libc_start_call_main
+            |          __libc_start_main@@GLIBC_2.34
+            |          _start
+            |          
+            |--6.32%--GetColumnDatum (inlined)
+            |          pax::OrcGroup::ReadTuple(TupleTableSlot*)
+            |          pax::OrcReader::ReadTuple(TupleTableSlot*)
+            |          pax::TableReader::ReadTuple(TupleTableSlot*)
+            |          pax::PaxScanDesc::GetNextSlot(TupleTableSlot*)
+            |          pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+            |          table_scan_getnextslot (inlined)
+            |          SeqNext
+            |          ExecScan
+            |          ExecProcNodeGPDB
+            |          ExecProcNode (inlined)
+            |          fetch_input_tuple
+            |          agg_retrieve_direct (inlined)
+            |          ExecAgg
+            |          ExecProcNodeGPDB
+            |          ExecProcNode (inlined)
+            |          execMotionSender (inlined)
+            |          ExecMotion
+            |          ExecProcNodeGPDB
+            |          ExecProcNode (inlined)
+            |          ExecutePlan
+            |          standard_ExecutorRun
+            |          ExecutorRun
+            |          PortalRunSelect
+            |          PortalRun
+            |          exec_mpp_query
+            |          PostgresMain
+            |          BackendRun (inlined)
+            |          BackendStartup (inlined)
+            |          ServerLoop.isra.0
+            |          PostmasterMain
+            |          main
+            |          __libc_start_call_main
+            |          __libc_start_main@@GLIBC_2.34
+            |          _start
+            |          
+             --4.07%--pax::OrcGroup::ReadTuple(TupleTableSlot*)
+                       pax::OrcReader::ReadTuple(TupleTableSlot*)
+                       pax::TableReader::ReadTuple(TupleTableSlot*)
+                       pax::PaxScanDesc::GetNextSlot(TupleTableSlot*)
+                       pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+                       table_scan_getnextslot (inlined)
+                       SeqNext
+                       ExecScan
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       fetch_input_tuple
+                       agg_retrieve_direct (inlined)
+                       ExecAgg
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       execMotionSender (inlined)
+                       ExecMotion
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       ExecutePlan
+                       standard_ExecutorRun
+                       ExecutorRun
+                       PortalRunSelect
+                       PortalRun
+                       exec_mpp_query
+                       PostgresMain
+                       BackendRun (inlined)
+                       BackendStartup (inlined)
+                       ServerLoop.isra.0
+                       PostmasterMain
+                       main
+                       __libc_start_call_main
+                       __libc_start_main@@GLIBC_2.34
+                       _start
+
+    14.64%  postgres  pax.so         [.] pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+            |
+            ---pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+               table_scan_getnextslot (inlined)
+               SeqNext
+               ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+    12.20%  postgres  postgres       [.] ExecInterpExpr
+            |
+            ---ExecInterpExpr
+               ExecEvalExprSwitchContext (inlined)
+               |          
+               |--10.51%--ExecProject (inlined)
+               |          ExecScan
+               |          ExecProcNodeGPDB
+               |          ExecProcNode (inlined)
+               |          fetch_input_tuple
+               |          agg_retrieve_direct (inlined)
+               |          ExecAgg
+               |          ExecProcNodeGPDB
+               |          ExecProcNode (inlined)
+               |          execMotionSender (inlined)
+               |          ExecMotion
+               |          ExecProcNodeGPDB
+               |          ExecProcNode (inlined)
+               |          ExecutePlan
+               |          standard_ExecutorRun
+               |          ExecutorRun
+               |          PortalRunSelect
+               |          PortalRun
+               |          exec_mpp_query
+               |          PostgresMain
+               |          BackendRun (inlined)
+               |          BackendStartup (inlined)
+               |          ServerLoop.isra.0
+               |          PostmasterMain
+               |          main
+               |          __libc_start_call_main
+               |          __libc_start_main@@GLIBC_2.34
+               |          _start
+               |          
+                --1.69%--advance_aggregates (inlined)
+                          agg_retrieve_direct (inlined)
+                          ExecAgg
+                          ExecProcNodeGPDB
+                          ExecProcNode (inlined)
+                          execMotionSender (inlined)
+                          ExecMotion
+                          ExecProcNodeGPDB
+                          ExecProcNode (inlined)
+                          ExecutePlan
+                          standard_ExecutorRun
+                          ExecutorRun
+                          PortalRunSelect
+                          PortalRun
+                          exec_mpp_query
+                          PostgresMain
+                          BackendRun (inlined)
+                          BackendStartup (inlined)
+                          ServerLoop.isra.0
+                          PostmasterMain
+                          main
+                          __libc_start_call_main
+                          __libc_start_main@@GLIBC_2.34
+                          _start
+
+     9.71%  postgres  pax.so         [.] pax::OrcGroup::GetRowOffset() const
+            |
+            ---pax::OrcGroup::GetRowOffset() const
+               pax::OrcReader::ReadTuple(TupleTableSlot*)
+               pax::TableReader::ReadTuple(TupleTableSlot*)
+               pax::PaxScanDesc::GetNextSlot(TupleTableSlot*)
+               pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+               table_scan_getnextslot (inlined)
+               SeqNext
+               ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     9.62%  postgres  libc.so.6      [.] _int_free
+            |
+            ---_int_free
+               cfree@GLIBC_2.2.5
+               google::protobuf::internal::RepeatedPtrFieldBase::DestroyProtos()
+               google::protobuf::RepeatedPtrField<pax::stats::ColumnStats>::~RepeatedPtrField() (inlined)
+               pax::stats::MicroPartitionStatisticsInfo::SharedDtor() (inlined)
+               pax::stats::MicroPartitionStatisticsInfo::~MicroPartitionStatisticsInfo()
+               pax::stats::MicroPartitionStatisticsInfo::~MicroPartitionStatisticsInfo()
+               pax::MicroPartitionMetadata::~MicroPartitionMetadata() (inlined)
+               pax::TableReader::OpenFile()
+               pax::TableReader::Open()
+               pax::TableReader::Open()
+               pax::TableReader::ReadTuple(TupleTableSlot*)
+               pax::PaxScanDesc::GetNextSlot(TupleTableSlot*)
+               pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+               table_scan_getnextslot (inlined)
+               SeqNext
+               ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     3.62%  postgres  pax.so         [.] pax::OrcReader::ReadTuple(TupleTableSlot*)
+            |
+            ---pax::OrcReader::ReadTuple(TupleTableSlot*)
+               pax::TableReader::ReadTuple(TupleTableSlot*)
+               pax::PaxScanDesc::GetNextSlot(TupleTableSlot*)
+               pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+               table_scan_getnextslot (inlined)
+               SeqNext
+               ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     2.73%  postgres  postgres       [.] MemoryContextReset
+            |
+            ---MemoryContextReset
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.69%  postgres  postgres       [.] ExecProcNodeGPDB
+            |
+            ---ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.69%  postgres  postgres       [.] ExecScanFetch
+            |
+            ---ExecScanFetch
+               ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.69%  postgres  postgres       [.] tts_virtual_clear
+            |
+            ---tts_virtual_clear
+               ExecClearTuple (inlined)
+               ExecProject (inlined)
+               ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+
+
+# Samples: 66  of event 'cpu_core/cycles/u'
+# Event count (approx.): 1051599625
+#
+# Overhead  Command   Shared Object    Symbol                                                                                                        
+# ........  ........  ...............  ..............................................................................................................
+#
+    18.72%  postgres  pax.so           [.] pax::OrcGroup::ReadTuple(TupleTableSlot*)
+            |          
+             --18.48%--pax::OrcGroup::ReadTuple(TupleTableSlot*)
+                       pax::OrcReader::ReadTuple(TupleTableSlot*)
+                       pax::TableReader::ReadTuple(TupleTableSlot*)
+                       pax::PaxScanDesc::GetNextSlot(TupleTableSlot*)
+                       pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+                       table_scan_getnextslot (inlined)
+                       SeqNext
+                       ExecScan
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       fetch_input_tuple
+                       agg_retrieve_direct (inlined)
+                       ExecAgg
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       execMotionSender (inlined)
+                       ExecMotion
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       ExecutePlan
+                       standard_ExecutorRun
+                       ExecutorRun
+                       PortalRunSelect
+                       PortalRun
+                       exec_mpp_query
+                       PostgresMain
+                       BackendRun (inlined)
+                       BackendStartup (inlined)
+                       ServerLoop.isra.0
+                       PostmasterMain
+                       main
+                       __libc_start_call_main
+                       __libc_start_main@@GLIBC_2.34
+                       _start
+
+    17.59%  postgres  postgres         [.] ExecInterpExpr
+            |          
+            |--13.19%--ExecInterpExpr
+            |          ExecEvalExprSwitchContext (inlined)
+            |          |          
+            |          |--6.60%--advance_aggregates (inlined)
+            |          |          agg_retrieve_direct (inlined)
+            |          |          ExecAgg
+            |          |          ExecProcNodeGPDB
+            |          |          ExecProcNode (inlined)
+            |          |          execMotionSender (inlined)
+            |          |          ExecMotion
+            |          |          ExecProcNodeGPDB
+            |          |          ExecProcNode (inlined)
+            |          |          ExecutePlan
+            |          |          standard_ExecutorRun
+            |          |          ExecutorRun
+            |          |          PortalRunSelect
+            |          |          PortalRun
+            |          |          exec_mpp_query
+            |          |          PostgresMain
+            |          |          BackendRun (inlined)
+            |          |          BackendStartup (inlined)
+            |          |          ServerLoop.isra.0
+            |          |          PostmasterMain
+            |          |          main
+            |          |          __libc_start_call_main
+            |          |          __libc_start_main@@GLIBC_2.34
+            |          |          _start
+            |          |          
+            |           --6.59%--ExecProject (inlined)
+            |                     ExecScan
+            |                     ExecProcNodeGPDB
+            |                     ExecProcNode (inlined)
+            |                     fetch_input_tuple
+            |                     agg_retrieve_direct (inlined)
+            |                     ExecAgg
+            |                     ExecProcNodeGPDB
+            |                     ExecProcNode (inlined)
+            |                     execMotionSender (inlined)
+            |                     ExecMotion
+            |                     ExecProcNodeGPDB
+            |                     ExecProcNode (inlined)
+            |                     ExecutePlan
+            |                     standard_ExecutorRun
+            |                     ExecutorRun
+            |                     PortalRunSelect
+            |                     PortalRun
+            |                     exec_mpp_query
+            |                     PostgresMain
+            |                     BackendRun (inlined)
+            |                     BackendStartup (inlined)
+            |                     ServerLoop.isra.0
+            |                     PostmasterMain
+            |                     main
+            |                     __libc_start_call_main
+            |                     __libc_start_main@@GLIBC_2.34
+            |                     _start
+            |          
+            |--2.23%--ExecAggPlainTransByVal (inlined)
+            |          ExecInterpExpr
+            |          ExecEvalExprSwitchContext (inlined)
+            |          advance_aggregates (inlined)
+            |          agg_retrieve_direct (inlined)
+            |          ExecAgg
+            |          ExecProcNodeGPDB
+            |          ExecProcNode (inlined)
+            |          execMotionSender (inlined)
+            |          ExecMotion
+            |          ExecProcNodeGPDB
+            |          ExecProcNode (inlined)
+            |          ExecutePlan
+            |          standard_ExecutorRun
+            |          ExecutorRun
+            |          PortalRunSelect
+            |          PortalRun
+            |          exec_mpp_query
+            |          PostgresMain
+            |          BackendRun (inlined)
+            |          BackendStartup (inlined)
+            |          ServerLoop.isra.0
+            |          PostmasterMain
+            |          main
+            |          __libc_start_call_main
+            |          __libc_start_main@@GLIBC_2.34
+            |          _start
+            |          
+             --2.17%--MemoryContextSwitchTo (inlined)
+                       ExecAggPlainTransByVal (inlined)
+                       ExecInterpExpr
+                       ExecEvalExprSwitchContext (inlined)
+                       advance_aggregates (inlined)
+                       agg_retrieve_direct (inlined)
+                       ExecAgg
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       execMotionSender (inlined)
+                       ExecMotion
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       ExecutePlan
+                       standard_ExecutorRun
+                       ExecutorRun
+                       PortalRunSelect
+                       PortalRun
+                       exec_mpp_query
+                       PostgresMain
+                       BackendRun (inlined)
+                       BackendStartup (inlined)
+                       ServerLoop.isra.0
+                       PostmasterMain
+                       main
+                       __libc_start_call_main
+                       __libc_start_main@@GLIBC_2.34
+                       _start
+
+    11.28%  postgres  postgres         [.] ExecScan
+            |
+            ---ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     9.42%  postgres  pax.so           [.] pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+            |
+            ---pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+               table_scan_getnextslot (inlined)
+               SeqNext
+               ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     8.57%  postgres  pax.so           [.] pax::PaxCommColumn<short>::GetDatum(unsigned long)
+            |
+            ---pax::PaxCommColumn<short>::GetDatum(unsigned long)
+               GetColumnDatum (inlined)
+               pax::OrcGroup::ReadTuple(TupleTableSlot*)
+               pax::OrcReader::ReadTuple(TupleTableSlot*)
+               pax::TableReader::ReadTuple(TupleTableSlot*)
+               pax::PaxScanDesc::GetNextSlot(TupleTableSlot*)
+               pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+               table_scan_getnextslot (inlined)
+               SeqNext
+               ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     6.39%  postgres  pax.so           [.] pax::OrcReader::ReadTuple(TupleTableSlot*)
+            |          
+            |--4.97%--pax::OrcReader::ReadTuple(TupleTableSlot*)
+            |          pax::TableReader::ReadTuple(TupleTableSlot*)
+            |          pax::PaxScanDesc::GetNextSlot(TupleTableSlot*)
+            |          pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+            |          table_scan_getnextslot (inlined)
+            |          SeqNext
+            |          ExecScan
+            |          ExecProcNodeGPDB
+            |          ExecProcNode (inlined)
+            |          fetch_input_tuple
+            |          agg_retrieve_direct (inlined)
+            |          ExecAgg
+            |          ExecProcNodeGPDB
+            |          ExecProcNode (inlined)
+            |          execMotionSender (inlined)
+            |          ExecMotion
+            |          ExecProcNodeGPDB
+            |          ExecProcNode (inlined)
+            |          ExecutePlan
+            |          standard_ExecutorRun
+            |          ExecutorRun
+            |          PortalRunSelect
+            |          PortalRun
+            |          exec_mpp_query
+            |          PostgresMain
+            |          BackendRun (inlined)
+            |          BackendStartup (inlined)
+            |          ServerLoop.isra.0
+            |          PostmasterMain
+            |          main
+            |          __libc_start_call_main
+            |          __libc_start_main@@GLIBC_2.34
+            |          _start
+            |          
+             --1.43%--std::__uniq_ptr_impl<pax::MicroPartitionReader::Group, std::default_delete<pax::MicroPartitionReader::Group> >::_M_ptr() const (inlined)
+                       std::unique_ptr<pax::MicroPartitionReader::Group, std::default_delete<pax::MicroPartitionReader::Group> >::get() const (inlined)
+                       std::unique_ptr<pax::MicroPartitionReader::Group, std::default_delete<pax::MicroPartitionReader::Group> >::operator->() const (inlined)
+                       pax::OrcReader::ReadTuple(TupleTableSlot*)
+                       pax::TableReader::ReadTuple(TupleTableSlot*)
+                       pax::PaxScanDesc::GetNextSlot(TupleTableSlot*)
+                       pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+                       table_scan_getnextslot (inlined)
+                       SeqNext
+                       ExecScan
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       fetch_input_tuple
+                       agg_retrieve_direct (inlined)
+                       ExecAgg
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       execMotionSender (inlined)
+                       ExecMotion
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       ExecutePlan
+                       standard_ExecutorRun
+                       ExecutorRun
+                       PortalRunSelect
+                       PortalRun
+                       exec_mpp_query
+                       PostgresMain
+                       BackendRun (inlined)
+                       BackendStartup (inlined)
+                       ServerLoop.isra.0
+                       PostmasterMain
+                       main
+                       __libc_start_call_main
+                       __libc_start_main@@GLIBC_2.34
+                       _start
+
+     3.91%  postgres  postgres         [.] ExecProcNodeGPDB
+            |
+            ---ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     2.72%  postgres  postgres         [.] tts_virtual_clear
+            |
+            ---tts_virtual_clear
+               ExecClearTuple (inlined)
+               ExecProject (inlined)
+               ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     2.53%  postgres  pax.so           [.] pax::TableReader::ReadTuple(TupleTableSlot*)
+            |
+            ---pax::TableReader::ReadTuple(TupleTableSlot*)
+               pax::PaxScanDesc::GetNextSlot(TupleTableSlot*)
+               pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+               table_scan_getnextslot (inlined)
+               SeqNext
+               ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     2.40%  postgres  postgres         [.] ExecAgg
+            |
+            ---agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     2.32%  postgres  postgres         [.] SeqNext
+            |
+            ---SeqNext
+               ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     2.31%  postgres  pax.so           [.] pax::porc::proto::ColumnStatistics::_InternalParse(char const*, google::protobuf::internal::ParseContext*)
+            |
+            ---google::protobuf::internal::ReadTag(char const*, unsigned int*, unsigned int) (inlined)
+               pax::porc::proto::ColumnStatistics::_InternalParse(char const*, google::protobuf::internal::ParseContext*)
+               google::protobuf::internal::ParseContext::ParseMessage(google::protobuf::MessageLite*, char const*)
+               pax::porc::proto::StripeInformation::_InternalParse(char const*, google::protobuf::internal::ParseContext*)
+               google::protobuf::internal::ParseContext::ParseMessage(google::protobuf::MessageLite*, char const*)
+               pax::porc::proto::Footer::_InternalParse(char const*, google::protobuf::internal::ParseContext*)
+               bool google::protobuf::internal::MergeFromImpl<false>(google::protobuf::io::ZeroCopyInputStream*, google::protobuf::MessageLite*, google::protobuf::MessageLite::ParseFlags)
+               pax::OrcFormatReader::Open()
+
+     2.24%  postgres  postgres         [.] fetch_input_tuple
+            |
+            ---fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     2.20%  postgres  postgres         [.] ExecStoreVirtualTuple
+            |
+            ---ExecStoreVirtualTuple
+               pax::TableReader::ReadTuple(TupleTableSlot*)
+               pax::PaxScanDesc::GetNextSlot(TupleTableSlot*)
+               pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+               table_scan_getnextslot (inlined)
+               SeqNext
+               ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     2.16%  postgres  postgres         [.] RedZoneHandler_IsVmemRedZone
+            |
+            ---RedZoneHandler_IsVmemRedZone
+               RedZoneHandler_DetectRunawaySession
+               ExecScanFetch
+               ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     2.12%  postgres  pax.so           [.] pax::PaxScanDesc::GetNextSlot(TupleTableSlot*)
+            |
+            ---MemoryContextSwitchTo (inlined)
+               pax::PaxScanDesc::GetNextSlot(TupleTableSlot*)
+               pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+               table_scan_getnextslot (inlined)
+               SeqNext
+               ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.59%  postgres  liburing.so.2.5  [.] io_uring_submit_and_wait
+            |
+            ---io_uring_submit_and_wait
+               pax::IOUringFastIO::read(int, std::vector<pax::IORequest, std::allocator<pax::IORequest> >&, std::vector<bool, std::allocator<bool> >&)
+               pax::LocalFile::ReadBatch(std::vector<pax::IORequest, std::allocator<pax::IORequest> > const&) const
+               pax::OrcFormatReader::ReadStripeWithProjection(std::shared_ptr<pax::DataBuffer<char> >, pax::porc::proto::StripeInformation const&, std::vector<bool, std::allocator<bool> > const&, unsigned long)
+               pax::OrcFormatReader::ReadStripe(unsigned long, std::vector<bool, std::allocator<bool> > const&)
+               pax::OrcReader::ReadGroup(unsigned long)
+               pax::OrcReader::ReadTuple(TupleTableSlot*)
+               pax::TableReader::ReadTuple(TupleTableSlot*)
+               pax::PaxScanDesc::GetNextSlot(TupleTableSlot*)
+               pax::CCPaxAccessMethod::ScanGetNextSlot(TableScanDescData*, ScanDirection, TupleTableSlot*)
+               table_scan_getnextslot (inlined)
+               SeqNext
+               ExecScan
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               fetch_input_tuple
+               agg_retrieve_direct (inlined)
+               ExecAgg
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               execMotionSender (inlined)
+               ExecMotion
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_mpp_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+
+     1.22%  postgres  postgres         [.] ExecScanFetch
+            |          
+             --0.99%--ExecScanFetch
+                       ExecScan
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       fetch_input_tuple
+                       agg_retrieve_direct (inlined)
+                       ExecAgg
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       execMotionSender (inlined)
+                       ExecMotion
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       ExecutePlan
+                       standard_ExecutorRun
+                       ExecutorRun
+                       PortalRunSelect
+                       PortalRun
+                       exec_mpp_query
+                       PostgresMain
+                       BackendRun (inlined)
+                       BackendStartup (inlined)
+                       ServerLoop.isra.0
+                       PostmasterMain
+                       main
+                       __libc_start_call_main
+                       __libc_start_main@@GLIBC_2.34
+                       _start
+
+     0.30%  postgres  libc.so.6        [.] _int_free
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

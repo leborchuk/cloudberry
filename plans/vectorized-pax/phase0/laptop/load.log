@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/home/xifos/git/cloudberry-leborchuk/plans/vectorized-pax/phase0/laptop/benchmark.py", line 104, in <module>
+    load(dataset, INPUT / f"{dataset}.tbl", LINEITEM, "l_orderkey", "|")
+  File "/home/xifos/git/cloudberry-leborchuk/plans/vectorized-pax/phase0/laptop/benchmark.py", line 48, in load
+    result = psql(f"\\copy {table} FROM '{source}' WITH (DELIMITER E'{delimiter}')\n")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/xifos/git/cloudberry-leborchuk/plans/vectorized-pax/phase0/laptop/benchmark.py", line 34, in psql
+    raise RuntimeError(f"{sql}\n{result.stdout}")
+RuntimeError: \copy lineitem_sf10_heap FROM '/tmp/cb-phase0/input/lineitem-sf10.tbl' WITH (DELIMITER E'|')
+
+ERROR:  extra data after last expected column
+CONTEXT:  COPY lineitem_sf10_heap, line 7: "2|1061698|11719|1|38|63066.32|0.00|0.05|N|O|1997-01-28|1997-01-14|1997-02-02|TAKE BACK RETURN|RAIL|v..."
+

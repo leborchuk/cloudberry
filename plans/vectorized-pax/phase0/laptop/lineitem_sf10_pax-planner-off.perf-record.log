@@ -1,0 +1,2 @@
+[ perf record: Woken up 102 times to write data ]
+[ perf record: Captured and wrote 26.471 MB /home/xifos/git/cloudberry-leborchuk/plans/vectorized-pax/phase0/laptop/lineitem_sf10_pax-planner-off.perf.data (3187 samples) ]

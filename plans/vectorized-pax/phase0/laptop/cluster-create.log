@@ -1,0 +1,167 @@
+make: Entering directory '/tmp/cb-phase0/src/gpAux/gpdemo'
+======================================================================
+
+  ____ _                 _ _
+ / ___| | ___  _   _  __| | |__   ___ _ __ _ __ _   _
+| |   | |/ _ \| | | |/ _  |  _ \ / _ \ '__| '__| | | |
+| |___| | (_) | |_| | (_| | |_) |  __/ |  | |  | |_| |
+ \____|_|\___/ \__,_|\__,_|_.__/ \___|_|  |_|   \__, |
+                                                |___/
+----------------------------------------------------------------------
+
+  This is a MIRRORLESS demo of the Apache Cloudberry system.  We will create
+  a cluster installation with coordinator and 3 segment instances.
+
+    GPHOME ................... : /tmp/cb-phase0/install
+    COORDINATOR_DATA_DIRECTORY : /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/qddir/demoDataDir-1
+
+    COORDINATOR PORT (PGPORT). : 15340
+    STANDBY PORT ............. : 15341
+    SEGMENT PORTS ............ : 15342 15343 15344
+
+  NOTE(s):
+
+    * The DB ports identified above must be available for use.
+    * An environment file gpdemo-env.sh has been created for your use.
+
+======================================================================
+
+
+======================================================================
+CLUSTER_CONFIG_POSTGRES_ADDONS: clusterConfigPostgresAddonsFile
+----------------------------------------------------------------------
+
+fsync=on
+
+======================================================================
+
+==========================================================================================
+executing:
+  /tmp/cb-phase0/install/bin/gpinitsystem -a -c clusterConfigFile -l /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/gpAdminLogs -p clusterConfigPostgresAddonsFile   ""
+==========================================================================================
+
+20261210:15:03:47:028442 gpinitsystem:113939294i:xifos-[INFO]:-Checking configuration parameters, please wait...
+20261210:15:03:47:028442 gpinitsystem:113939294i:xifos-[INFO]:-Reading Cloudberry configuration file clusterConfigFile
+20261210:15:03:47:028442 gpinitsystem:113939294i:xifos-[INFO]:-Locale has not been set in clusterConfigFile, will set to default value
+20261210:15:03:47:028442 gpinitsystem:113939294i:xifos-[INFO]:-No DATABASE_NAME set, will exit following template1 updates
+20261210:15:03:47:028442 gpinitsystem:113939294i:xifos-[INFO]:-COORDINATOR_MAX_CONNECT not set, will set to default value 150
+20261210:15:03:47:028442 gpinitsystem:113939294i:xifos-[INFO]:-Detected a single host Cloudberry array build, reducing value of BATCH_DEFAULT from 60 to 4
+20261210:15:03:47:028442 gpinitsystem:113939294i:xifos-[INFO]:-Checking configuration parameters, Completed
+20261210:15:03:47:028442 gpinitsystem:113939294i:xifos-[INFO]:-Commencing multi-home checks, please wait...
+.
+20261210:15:03:47:028442 gpinitsystem:113939294i:xifos-[INFO]:-Configuring build for standard array
+20261210:15:03:47:028442 gpinitsystem:113939294i:xifos-[INFO]:-Commencing multi-home checks, Completed
+20261210:15:03:47:028442 gpinitsystem:113939294i:xifos-[INFO]:-Building primary segment instance array, please wait...
+...
+20261210:15:03:47:028442 gpinitsystem:113939294i:xifos-[INFO]:-Checking Coordinator host
+20261210:15:03:47:028442 gpinitsystem:113939294i:xifos-[INFO]:-Checking new segment hosts, please wait...
+...
+20261210:15:03:47:028442 gpinitsystem:113939294i:xifos-[INFO]:-Checking new segment hosts, Completed
+20261210:15:03:47:028442 gpinitsystem:113939294i:xifos-[INFO]:-Building the Coordinator instance database, please wait...
+20261210:15:03:48:028442 gpinitsystem:113939294i:xifos-[INFO]:-Starting the Coordinator in admin mode
+20261210:15:03:48:028442 gpinitsystem:113939294i:xifos-[INFO]:-Commencing parallel build of primary segment instances
+20261210:15:03:48:028442 gpinitsystem:113939294i:xifos-[INFO]:-Spawning parallel processes    batch [1], please wait...
+...
+20261210:15:03:48:028442 gpinitsystem:113939294i:xifos-[INFO]:-Waiting for parallel processes batch [1], please wait...
+..
+20261210:15:03:50:028442 gpinitsystem:113939294i:xifos-[INFO]:------------------------------------------------
+20261210:15:03:50:028442 gpinitsystem:113939294i:xifos-[INFO]:-Parallel process exit status
+20261210:15:03:50:028442 gpinitsystem:113939294i:xifos-[INFO]:------------------------------------------------
+20261210:15:03:50:028442 gpinitsystem:113939294i:xifos-[INFO]:-Total processes marked as completed           = 3
+20261210:15:03:50:028442 gpinitsystem:113939294i:xifos-[INFO]:-Total processes marked as killed              = 0
+20261210:15:03:50:028442 gpinitsystem:113939294i:xifos-[INFO]:-Total processes marked as failed              = 0
+20261210:15:03:50:028442 gpinitsystem:113939294i:xifos-[INFO]:------------------------------------------------
+20261210:15:03:50:028442 gpinitsystem:113939294i:xifos-[INFO]:-Removing back out file
+20261210:15:03:50:028442 gpinitsystem:113939294i:xifos-[INFO]:-No errors generated from parallel processes
+20261210:15:03:50:028442 gpinitsystem:113939294i:xifos-[INFO]:-Restarting the Cloudberry instance in production mode
+20261210:15:03:50:031755 gpstop:113939294i:xifos-[INFO]:-Starting gpstop with args: -a -l /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/gpAdminLogs -m -d /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/qddir/demoDataDir-1
+20261210:15:03:50:031755 gpstop:113939294i:xifos-[INFO]:-Gathering information and validating the environment...
+20261210:15:03:50:031755 gpstop:113939294i:xifos-[INFO]:-Obtaining Cloudberry Coordinator catalog information
+20261210:15:03:50:031755 gpstop:113939294i:xifos-[INFO]:-Obtaining Segment details from coordinator...
+20261210:15:03:50:031755 gpstop:113939294i:xifos-[INFO]:-Cloudberry Version: 'postgres (Apache Cloudberry) 3.0.0-devel build dev'
+20261210:15:03:50:031755 gpstop:113939294i:xifos-[INFO]:-Commencing Coordinator instance shutdown with mode='smart'
+20261210:15:03:50:031755 gpstop:113939294i:xifos-[INFO]:-Coordinator segment instance directory=/tmp/cb-phase0/src/gpAux/gpdemo/datadirs/qddir/demoDataDir-1
+20261210:15:03:51:031755 gpstop:113939294i:xifos-[INFO]:-Stopping coordinator segment and waiting for user connections to finish ...
+server shutting down
+20261210:15:03:52:031755 gpstop:113939294i:xifos-[INFO]:-Attempting forceful termination of any leftover coordinator process
+20261210:15:03:52:031755 gpstop:113939294i:xifos-[INFO]:-Terminating processes for segment /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/qddir/demoDataDir-1
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Starting gpstart with args: -a -l /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/gpAdminLogs -d /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/qddir/demoDataDir-1
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Gathering information and validating the environment...
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Cloudberry Binary Version: 'postgres (Apache Cloudberry) 3.0.0-devel build dev'
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Cloudberry Catalog Version: '302610191'
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Starting Coordinator instance in admin mode
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-CoordinatorStart pg_ctl cmd is env GPSESSID=0000000000 GPERA=None $GPHOME/bin/pg_ctl -D /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/qddir/demoDataDir-1 -l /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/qddir/demoDataDir-1/log/startup.log -w -t 600 -o " -p 15340 -c gp_role=utility " start
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Obtaining Cloudberry Coordinator catalog information
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Obtaining Segment details from coordinator...
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Connecting to db template1 on host localhost
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Connecting to db template1 on host localhost
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Setting new coordinator era
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Coordinator Started...
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Shutting down coordinator
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Commencing parallel segment instance startup, please wait...
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Process results...
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-----------------------------------------------------
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-   Successful segment starts                                            = 3
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-   Failed segment starts                                                = 0
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-   Skipped segment starts (segments are marked down in configuration)   = 0
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-----------------------------------------------------
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Successfully started 3 of 3 segment instances 
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-----------------------------------------------------
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Starting Coordinator instance 113939294i directory /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/qddir/demoDataDir-1 
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-CoordinatorStart pg_ctl cmd is env GPSESSID=0000000000 GPERA=ab1cd97ebec0bb50_261210150352 $GPHOME/bin/pg_ctl -D /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/qddir/demoDataDir-1 -l /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/qddir/demoDataDir-1/log/startup.log -w -t 600 -o " -p 15340 -c gp_role=dispatch " start
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Command pg_ctl reports Coordinator 113939294i instance active
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Connecting to db template1 on host localhost
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-No standby coordinator configured.  skipping...
+20261210:15:03:52:031811 gpstart:113939294i:xifos-[INFO]:-Database successfully started
+20261210:15:03:52:028442 gpinitsystem:113939294i:xifos-[INFO]:-Completed restart of Cloudberry instance in production mode
+20261210:15:03:52:028442 gpinitsystem:113939294i:xifos-[INFO]:-Creating core Cloudberry extensions
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-Scanning utility log file for any warning messages
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-Log file scan check passed
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-Apache Cloudberry instance successfully created
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-------------------------------------------------------
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-To complete the environment configuration, please 
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-update xifos .bashrc file with the following
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-1. Ensure that the cloudberry-env.sh file is sourced
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-2. Add "export COORDINATOR_DATA_DIRECTORY=/tmp/cb-phase0/src/gpAux/gpdemo/datadirs/qddir/demoDataDir-1"
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-   to access the Cloudberry scripts for this instance:
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-   or, use -d /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/qddir/demoDataDir-1 option for the Cloudberry scripts
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-   Example gpstate -d /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/qddir/demoDataDir-1
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-Script log file = /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/gpAdminLogs/gpinitsystem_20261210.log
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-To remove instance, run gpdeletesystem utility
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-To initialize a Standby Coordinator Segment for this Cloudberry instance
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-Review options for gpinitstandby
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-------------------------------------------------------
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-The Coordinator /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/qddir/demoDataDir-1/pg_hba.conf post gpinitsystem
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-has been configured to allow all hosts within this new
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-array to intercommunicate. Any hosts external to this
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-new array must be explicitly added to this file
+20261210:15:03:53:028442 gpinitsystem:113939294i:xifos-[INFO]:-------------------------------------------------------
+========================================
+gpinitsystem returned: 0
+========================================
+
+======================================================================
+                           OPTIMIZER STATE
+----------------------------------------------------------------------
+  Optimizer state .. :  on
+======================================================================
+
+                                                                                      version                                                                                       
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 16.9 (Apache Cloudberry 3.0.0-devel build dev) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit compiled on Dec 10 2026 14:59:59
+(1 row)
+
+ optimizer 
+-----------
+ on
+(1 row)
+
+               gp_opt_version                
+---------------------------------------------
+ GPOPT version: 4.0.0, Xerces version: 3.2.4
+(1 row)
+
+======================================================================
+
+
+make: Leaving directory '/tmp/cb-phase0/src/gpAux/gpdemo'

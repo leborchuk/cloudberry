@@ -1,0 +1,9 @@
+hits_heap	COPY 1000000	2.322	721420288
+hits_ao	COPY 1000000	2.344	175970104
+hits_aoco	COPY 1000000	2.243	103091944
+hits_pax	WARNING:  in pax table am, we recommend that gp_interconnect_queue_depth is a value greater than or equal to 64, but current value is 4
+COPY 1000000	2.505	94249657
+lineitem_sf10_heap	COPY 59986052	28.091	9376792576
+lineitem_sf10_ao	COPY 59986052	38.162	3187341880
+lineitem_sf10_aoco	COPY 59986052	32.488	1917095672
+lineitem_sf10_pax	COPY 59986052	35.251	2014350317

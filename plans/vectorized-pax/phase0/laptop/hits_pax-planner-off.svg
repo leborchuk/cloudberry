@@ -1,0 +1,902 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" width="1200" height="838" onload="init(evt)" viewBox="0 0 1200 838" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
+<!-- NOTES:  -->
+<defs>
+	<linearGradient id="background" y1="0" y2="1" x1="0" x2="0" >
+		<stop stop-color="#eeeeee" offset="5%" />
+		<stop stop-color="#eeeeb0" offset="95%" />
+	</linearGradient>
+</defs>
+<style type="text/css">
+	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	#search, #ignorecase { opacity:0.1; cursor:pointer; }
+	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
+	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+	#title { text-anchor:middle; font-size:17px}
+	#unzoom { cursor:pointer; }
+	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+	.hide { display:none; }
+	.parent { opacity:0.5; }
+</style>
+<script type="text/ecmascript">
+<![CDATA[
+	"use strict";
+	var details, searchbtn, unzoombtn, matchedtxt, svg, searching, currentSearchTerm, ignorecase, ignorecaseBtn;
+	function init(evt) {
+		details = document.getElementById("details").firstChild;
+		searchbtn = document.getElementById("search");
+		ignorecaseBtn = document.getElementById("ignorecase");
+		unzoombtn = document.getElementById("unzoom");
+		matchedtxt = document.getElementById("matched");
+		svg = document.getElementsByTagName("svg")[0];
+		searching = 0;
+		currentSearchTerm = null;
+
+		// use GET parameters to restore a flamegraphs state.
+		var params = get_params();
+		if (params.x && params.y)
+			zoom(find_group(document.querySelector('[x="' + params.x + '"][y="' + params.y + '"]')));
+                if (params.s) search(params.s);
+	}
+
+	// event listeners
+	window.addEventListener("click", function(e) {
+		var target = find_group(e.target);
+		if (target) {
+			if (target.nodeName == "a") {
+				if (e.ctrlKey === false) return;
+				e.preventDefault();
+			}
+			if (target.classList.contains("parent")) unzoom(true);
+			zoom(target);
+			if (!document.querySelector('.parent')) {
+				// we have basically done a clearzoom so clear the url
+				var params = get_params();
+				if (params.x) delete params.x;
+				if (params.y) delete params.y;
+				history.replaceState(null, null, parse_params(params));
+				unzoombtn.classList.add("hide");
+				return;
+			}
+
+			// set parameters for zoom state
+			var el = target.querySelector("rect");
+			if (el && el.attributes && el.attributes.y && el.attributes._orig_x) {
+				var params = get_params()
+				params.x = el.attributes._orig_x.value;
+				params.y = el.attributes.y.value;
+				history.replaceState(null, null, parse_params(params));
+			}
+		}
+		else if (e.target.id == "unzoom") clearzoom();
+		else if (e.target.id == "search") search_prompt();
+		else if (e.target.id == "ignorecase") toggle_ignorecase();
+	}, false)
+
+	// mouse-over for info
+	// show
+	window.addEventListener("mouseover", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = "Function: " + g_to_text(target);
+	}, false)
+
+	// clear
+	window.addEventListener("mouseout", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = ' ';
+	}, false)
+
+	// ctrl-F for search
+	// ctrl-I to toggle case-sensitive search
+	window.addEventListener("keydown",function (e) {
+		if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+			e.preventDefault();
+			search_prompt();
+		}
+		else if (e.ctrlKey && e.keyCode === 73) {
+			e.preventDefault();
+			toggle_ignorecase();
+		}
+	}, false)
+
+	// functions
+	function get_params() {
+		var params = {};
+		var paramsarr = window.location.search.substr(1).split('&');
+		for (var i = 0; i < paramsarr.length; ++i) {
+			var tmp = paramsarr[i].split("=");
+			if (!tmp[0] || !tmp[1]) continue;
+			params[tmp[0]]  = decodeURIComponent(tmp[1]);
+		}
+		return params;
+	}
+	function parse_params(params) {
+		var uri = "?";
+		for (var key in params) {
+			uri += key + '=' + encodeURIComponent(params[key]) + '&';
+		}
+		if (uri.slice(-1) == "&")
+			uri = uri.substring(0, uri.length - 1);
+		if (uri == '?')
+			uri = window.location.href.split('?')[0];
+		return uri;
+	}
+	function find_child(node, selector) {
+		var children = node.querySelectorAll(selector);
+		if (children.length) return children[0];
+	}
+	function find_group(node) {
+		var parent = node.parentElement;
+		if (!parent) return;
+		if (parent.id == "frames") return node;
+		return find_group(parent);
+	}
+	function orig_save(e, attr, val) {
+		if (e.attributes["_orig_" + attr] != undefined) return;
+		if (e.attributes[attr] == undefined) return;
+		if (val == undefined) val = e.attributes[attr].value;
+		e.setAttribute("_orig_" + attr, val);
+	}
+	function orig_load(e, attr) {
+		if (e.attributes["_orig_"+attr] == undefined) return;
+		e.attributes[attr].value = e.attributes["_orig_" + attr].value;
+		e.removeAttribute("_orig_"+attr);
+	}
+	function g_to_text(e) {
+		var text = find_child(e, "title").firstChild.nodeValue;
+		return (text)
+	}
+	function g_to_func(e) {
+		var func = g_to_text(e);
+		// if there's any manipulation we want to do to the function
+		// name before it's searched, do it here before returning.
+		return (func);
+	}
+	function update_text(e) {
+		var r = find_child(e, "rect");
+		var t = find_child(e, "text");
+		var w = parseFloat(r.attributes.width.value) -3;
+		var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
+
+		// Smaller than this size won't fit anything
+		if (w < 2 * 12 * 0.59) {
+			t.textContent = "";
+			return;
+		}
+
+		t.textContent = txt;
+		var sl = t.getSubStringLength(0, txt.length);
+		// check if only whitespace or if we can fit the entire string into width w
+		if (/^ *$/.test(txt) || sl < w)
+			return;
+
+		// this isn't perfect, but gives a good starting point
+		// and avoids calling getSubStringLength too often
+		var start = Math.floor((w/sl) * txt.length);
+		for (var x = start; x > 0; x = x-2) {
+			if (t.getSubStringLength(0, x + 2) <= w) {
+				t.textContent = txt.substring(0, x) + "..";
+				return;
+			}
+		}
+		t.textContent = "";
+	}
+
+	// zoom
+	function zoom_reset(e) {
+		if (e.attributes != undefined) {
+			orig_load(e, "x");
+			orig_load(e, "width");
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_reset(c[i]);
+		}
+	}
+	function zoom_child(e, x, ratio) {
+		if (e.attributes != undefined) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = (parseFloat(e.attributes.x.value) - x - 10) * ratio + 10;
+				if (e.tagName == "text")
+					e.attributes.x.value = find_child(e.parentNode, "rect[x]").attributes.x.value + 3;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseFloat(e.attributes.width.value) * ratio;
+			}
+		}
+
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_child(c[i], x - 10, ratio);
+		}
+	}
+	function zoom_parent(e) {
+		if (e.attributes) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = 10;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseInt(svg.width.baseVal.value) - (10 * 2);
+			}
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_parent(c[i]);
+		}
+	}
+	function zoom(node) {
+		var attr = find_child(node, "rect").attributes;
+		var width = parseFloat(attr.width.value);
+		var xmin = parseFloat(attr.x.value);
+		var xmax = parseFloat(xmin + width);
+		var ymin = parseFloat(attr.y.value);
+		var ratio = (svg.width.baseVal.value - 2 * 10) / width;
+
+		// XXX: Workaround for JavaScript float issues (fix me)
+		var fudge = 0.0001;
+
+		unzoombtn.classList.remove("hide");
+
+		var el = document.getElementById("frames").children;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var a = find_child(e, "rect").attributes;
+			var ex = parseFloat(a.x.value);
+			var ew = parseFloat(a.width.value);
+			var upstack;
+			// Is it an ancestor
+			if (0 == 0) {
+				upstack = parseFloat(a.y.value) > ymin;
+			} else {
+				upstack = parseFloat(a.y.value) < ymin;
+			}
+			if (upstack) {
+				// Direct ancestor
+				if (ex <= xmin && (ex+ew+fudge) >= xmax) {
+					e.classList.add("parent");
+					zoom_parent(e);
+					update_text(e);
+				}
+				// not in current path
+				else
+					e.classList.add("hide");
+			}
+			// Children maybe
+			else {
+				// no common path
+				if (ex < xmin || ex + fudge >= xmax) {
+					e.classList.add("hide");
+				}
+				else {
+					zoom_child(e, xmin, ratio);
+					update_text(e);
+				}
+			}
+		}
+		search();
+	}
+	function unzoom(dont_update_text) {
+		unzoombtn.classList.add("hide");
+		var el = document.getElementById("frames").children;
+		for(var i = 0; i < el.length; i++) {
+			el[i].classList.remove("parent");
+			el[i].classList.remove("hide");
+			zoom_reset(el[i]);
+			if(!dont_update_text) update_text(el[i]);
+		}
+		search();
+	}
+	function clearzoom() {
+		unzoom();
+
+		// remove zoom state
+		var params = get_params();
+		if (params.x) delete params.x;
+		if (params.y) delete params.y;
+		history.replaceState(null, null, parse_params(params));
+	}
+
+	// search
+	function toggle_ignorecase() {
+		ignorecase = !ignorecase;
+		if (ignorecase) {
+			ignorecaseBtn.classList.add("show");
+		} else {
+			ignorecaseBtn.classList.remove("show");
+		}
+		reset_search();
+		search();
+	}
+	function reset_search() {
+		var el = document.querySelectorAll("#frames rect");
+		for (var i = 0; i < el.length; i++) {
+			orig_load(el[i], "fill")
+		}
+		var params = get_params();
+		delete params.s;
+		history.replaceState(null, null, parse_params(params));
+	}
+	function search_prompt() {
+		if (!searching) {
+			var term = prompt("Enter a search term (regexp " +
+			    "allowed, eg: ^ext4_)"
+			    + (ignorecase ? ", ignoring case" : "")
+			    + "\nPress Ctrl-i to toggle case sensitivity", "");
+			if (term != null) search(term);
+		} else {
+			reset_search();
+			searching = 0;
+			currentSearchTerm = null;
+			searchbtn.classList.remove("show");
+			searchbtn.firstChild.nodeValue = "Search"
+			matchedtxt.classList.add("hide");
+			matchedtxt.firstChild.nodeValue = ""
+		}
+	}
+	function search(term) {
+		if (term) currentSearchTerm = term;
+		if (currentSearchTerm === null) return;
+
+		var re = new RegExp(currentSearchTerm, ignorecase ? 'i' : '');
+		var el = document.getElementById("frames").children;
+		var matches = new Object();
+		var maxwidth = 0;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var func = g_to_func(e);
+			var rect = find_child(e, "rect");
+			if (func == null || rect == null)
+				continue;
+
+			// Save max width. Only works as we have a root frame
+			var w = parseFloat(rect.attributes.width.value);
+			if (w > maxwidth)
+				maxwidth = w;
+
+			if (func.match(re)) {
+				// highlight
+				var x = parseFloat(rect.attributes.x.value);
+				orig_save(rect, "fill");
+				rect.attributes.fill.value = "rgb(230,0,230)";
+
+				// remember matches
+				if (matches[x] == undefined) {
+					matches[x] = w;
+				} else {
+					if (w > matches[x]) {
+						// overwrite with parent
+						matches[x] = w;
+					}
+				}
+				searching = 1;
+			}
+		}
+		if (!searching)
+			return;
+		var params = get_params();
+		params.s = currentSearchTerm;
+		history.replaceState(null, null, parse_params(params));
+
+		searchbtn.classList.add("show");
+		searchbtn.firstChild.nodeValue = "Reset Search";
+
+		// calculate percent matched, excluding vertical overlap
+		var count = 0;
+		var lastx = -1;
+		var lastw = 0;
+		var keys = Array();
+		for (k in matches) {
+			if (matches.hasOwnProperty(k))
+				keys.push(k);
+		}
+		// sort the matched frames by their x location
+		// ascending, then width descending
+		keys.sort(function(a, b){
+			return a - b;
+		});
+		// Step through frames saving only the biggest bottom-up frames
+		// thanks to the sort order. This relies on the tree property
+		// where children are always smaller than their parents.
+		var fudge = 0.0001;	// JavaScript floating point
+		for (var k in keys) {
+			var x = parseFloat(keys[k]);
+			var w = matches[keys[k]];
+			if (x >= lastx + lastw - fudge) {
+				count += w;
+				lastx = x;
+				lastw = w;
+			}
+		}
+		// display matched percent
+		matchedtxt.classList.remove("hide");
+		var pct = 100 * count / maxwidth;
+		if (pct != 100) pct = pct.toFixed(1)
+		matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+	}
+]]>
+</script>
+<rect x="0.0" y="0" width="1200.0" height="838.0" fill="url(#background)"  />
+<text id="title" x="600.00" y="24" >Cloudberry hits_pax count(*) â content 0, planner off</text>
+<text id="details" x="10.00" y="821" > </text>
+<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
+<text id="search" x="1090.00" y="24" >Search</text>
+<text id="ignorecase" x="1174.00" y="24" >ic</text>
+<text id="matched" x="1090.00" y="821" > </text>
+<g id="frames">
+<g >
+<title>PortalRun (16,733,338 samples, 1.59%)</title><rect x="10.0" y="629" width="18.8" height="15.0" fill="rgb(223,85,20)" rx="2" ry="2" />
+<text  x="13.00" y="639.5" ></text>
+</g>
+<g >
+<title>pax::PaxCommColumn&lt;short&gt;::GetDatum (90,075,782 samples, 8.57%)</title><rect x="1041.3" y="197" width="101.1" height="15.0" fill="rgb(253,223,53)" rx="2" ry="2" />
+<text  x="1044.31" y="207.5" >pax::PaxComm..</text>
+</g>
+<g >
+<title>ExecMotion (16,733,338 samples, 1.59%)</title><rect x="10.0" y="517" width="18.8" height="15.0" fill="rgb(230,119,28)" rx="2" ry="2" />
+<text  x="13.00" y="527.5" ></text>
+</g>
+<g >
+<title>pax::IOUringFastIO::read (16,733,338 samples, 1.59%)</title><rect x="10.0" y="197" width="18.8" height="15.0" fill="rgb(253,222,53)" rx="2" ry="2" />
+<text  x="13.00" y="207.5" ></text>
+</g>
+<g >
+<title>pax::OrcReader::ReadGroup (16,733,338 samples, 1.59%)</title><rect x="10.0" y="261" width="18.8" height="15.0" fill="rgb(213,38,9)" rx="2" ry="2" />
+<text  x="13.00" y="271.5" ></text>
+</g>
+<g >
+<title>pax::porc::proto::StripeInformation::_InternalParse (24,257,828 samples, 2.31%)</title><rect x="1162.8" y="693" width="27.2" height="15.0" fill="rgb(230,115,27)" rx="2" ry="2" />
+<text  x="1165.78" y="703.5" >p..</text>
+</g>
+<g >
+<title>PostmasterMain (16,733,338 samples, 1.59%)</title><rect x="10.0" y="725" width="18.8" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="13.00" y="735.5" ></text>
+</g>
+<g >
+<title>__libc_start_main@@GLIBC_2.34 (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="741" width="1134.0" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="31.78" y="751.5" >__libc_start_main@@GLIBC_2.34</text>
+</g>
+<g >
+<title>google::protobuf::internal::RepeatedPtrFieldBase::DestroyProtos (3,167,497 samples, 0.30%)</title><rect x="1159.2" y="69" width="3.6" height="15.0" fill="rgb(239,158,37)" rx="2" ry="2" />
+<text  x="1162.23" y="79.5" ></text>
+</g>
+<g >
+<title>pax::PaxScanDesc::GetNextSlot (429,407,162 samples, 40.83%)</title><rect x="680.9" y="277" width="481.9" height="15.0" fill="rgb(242,172,41)" rx="2" ry="2" />
+<text  x="683.94" y="287.5" >pax::PaxScanDesc::GetNextSlot</text>
+</g>
+<g >
+<title>pax::OrcFormatReader::Open (24,257,828 samples, 2.31%)</title><rect x="1162.8" y="757" width="27.2" height="15.0" fill="rgb(227,101,24)" rx="2" ry="2" />
+<text  x="1165.78" y="767.5" >p..</text>
+</g>
+<g >
+<title>SeqNext (16,733,338 samples, 1.59%)</title><rect x="10.0" y="357" width="18.8" height="15.0" fill="rgb(214,41,10)" rx="2" ry="2" />
+<text  x="13.00" y="367.5" ></text>
+</g>
+<g >
+<title>ExecProcNode (16,733,338 samples, 1.59%)</title><rect x="10.0" y="485" width="18.8" height="15.0" fill="rgb(221,75,18)" rx="2" ry="2" />
+<text  x="13.00" y="495.5" ></text>
+</g>
+<g >
+<title>PortalRunSelect (16,733,338 samples, 1.59%)</title><rect x="10.0" y="613" width="18.8" height="15.0" fill="rgb(245,188,45)" rx="2" ry="2" />
+<text  x="13.00" y="623.5" ></text>
+</g>
+<g >
+<title>ServerLoop.isra.0 (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="677" width="1134.0" height="15.0" fill="rgb(250,207,49)" rx="2" ry="2" />
+<text  x="31.78" y="687.5" >ServerLoop.isra.0</text>
+</g>
+<g >
+<title>pax::porc::proto::ColumnStatistics::_InternalParse (24,257,828 samples, 2.31%)</title><rect x="1162.8" y="661" width="27.2" height="15.0" fill="rgb(226,97,23)" rx="2" ry="2" />
+<text  x="1165.78" y="671.5" >p..</text>
+</g>
+<g >
+<title>pax::LocalFile::ReadBatch (16,733,338 samples, 1.59%)</title><rect x="10.0" y="213" width="18.8" height="15.0" fill="rgb(218,63,15)" rx="2" ry="2" />
+<text  x="13.00" y="223.5" ></text>
+</g>
+<g >
+<title>ExecProcNode (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="453" width="1134.0" height="15.0" fill="rgb(221,75,18)" rx="2" ry="2" />
+<text  x="31.78" y="463.5" >ExecProcNode</text>
+</g>
+<g >
+<title>standard_ExecutorRun (16,733,338 samples, 1.59%)</title><rect x="10.0" y="581" width="18.8" height="15.0" fill="rgb(247,196,47)" rx="2" ry="2" />
+<text  x="13.00" y="591.5" ></text>
+</g>
+<g >
+<title>std::unique_ptr&lt;pax::MicroPartitionReader, std::default_delete&lt;pax::MicroPartitionReader&gt; &gt;::operator= (3,167,497 samples, 0.30%)</title><rect x="1159.2" y="245" width="3.6" height="15.0" fill="rgb(206,5,1)" rx="2" ry="2" />
+<text  x="1162.23" y="255.5" ></text>
+</g>
+<g >
+<title>pax::CCPaxAccessMethod::ScanGetNextSlot (16,733,338 samples, 1.59%)</title><rect x="10.0" y="325" width="18.8" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="13.00" y="335.5" ></text>
+</g>
+<g >
+<title>ExecAgg (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="421" width="1134.0" height="15.0" fill="rgb(250,207,49)" rx="2" ry="2" />
+<text  x="31.78" y="431.5" >ExecAgg</text>
+</g>
+<g >
+<title>cfree@GLIBC_2.2.5 (3,167,497 samples, 0.30%)</title><rect x="1159.2" y="53" width="3.6" height="15.0" fill="rgb(233,131,31)" rx="2" ry="2" />
+<text  x="1162.23" y="63.5" ></text>
+</g>
+<g >
+<title>RedZoneHandler_IsVmemRedZone (22,662,870 samples, 2.16%)</title><rect x="517.0" y="293" width="25.4" height="15.0" fill="rgb(205,0,0)" rx="2" ry="2" />
+<text  x="519.98" y="303.5" >R..</text>
+</g>
+<g >
+<title>pax::porc::proto::Footer::SharedDtor (3,167,497 samples, 0.30%)</title><rect x="1159.2" y="101" width="3.6" height="15.0" fill="rgb(244,183,43)" rx="2" ry="2" />
+<text  x="1162.23" y="111.5" ></text>
+</g>
+<g >
+<title>PostgresMain (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="629" width="1134.0" height="15.0" fill="rgb(227,103,24)" rx="2" ry="2" />
+<text  x="31.78" y="639.5" >PostgresMain</text>
+</g>
+<g >
+<title>PostmasterMain (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="693" width="1134.0" height="15.0" fill="rgb(212,35,8)" rx="2" ry="2" />
+<text  x="31.78" y="703.5" >PostmasterMain</text>
+</g>
+<g >
+<title>pax::PaxScanDesc::GetNextSlot (16,733,338 samples, 1.59%)</title><rect x="10.0" y="309" width="18.8" height="15.0" fill="rgb(242,172,41)" rx="2" ry="2" />
+<text  x="13.00" y="319.5" ></text>
+</g>
+<g >
+<title>table_scan_getnextslot (16,733,338 samples, 1.59%)</title><rect x="10.0" y="341" width="18.8" height="15.0" fill="rgb(245,187,44)" rx="2" ry="2" />
+<text  x="13.00" y="351.5" ></text>
+</g>
+<g >
+<title>BackendRun (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="645" width="1134.0" height="15.0" fill="rgb(224,90,21)" rx="2" ry="2" />
+<text  x="31.78" y="655.5" >BackendRun</text>
+</g>
+<g >
+<title>postgres (1,051,599,625 samples, 100.00%)</title><rect x="10.0" y="773" width="1180.0" height="15.0" fill="rgb(233,131,31)" rx="2" ry="2" />
+<text  x="13.00" y="783.5" >postgres</text>
+</g>
+<g >
+<title>std::__uniq_ptr_impl&lt;pax::MicroPartitionReader, std::default_delete&lt;pax::MicroPartitionReader&gt; &gt;::reset (3,167,497 samples, 0.30%)</title><rect x="1159.2" y="213" width="3.6" height="15.0" fill="rgb(239,156,37)" rx="2" ry="2" />
+<text  x="1162.23" y="223.5" ></text>
+</g>
+<g >
+<title>ExecEvalExprSwitchContext (69,301,593 samples, 6.59%)</title><rect x="424.8" y="309" width="77.7" height="15.0" fill="rgb(206,8,2)" rx="2" ry="2" />
+<text  x="427.76" y="319.5" >ExecEval..</text>
+</g>
+<g >
+<title>std::unique_ptr&lt;pax::MicroPartitionReader::Group, std::default_delete&lt;pax::MicroPartitionReader::Group&gt; &gt;::get (15,007,808 samples, 1.43%)</title><rect x="1142.4" y="197" width="16.8" height="15.0" fill="rgb(210,24,5)" rx="2" ry="2" />
+<text  x="1145.39" y="207.5" ></text>
+</g>
+<g >
+<title>ExecEvalExprSwitchContext (115,667,813 samples, 11.00%)</title><rect x="57.2" y="373" width="129.7" height="15.0" fill="rgb(206,8,2)" rx="2" ry="2" />
+<text  x="60.15" y="383.5" >ExecEvalExprSwit..</text>
+</g>
+<g >
+<title>pax::OrcFormatReader::ReadStripe (16,733,338 samples, 1.59%)</title><rect x="10.0" y="245" width="18.8" height="15.0" fill="rgb(242,174,41)" rx="2" ry="2" />
+<text  x="13.00" y="255.5" ></text>
+</g>
+<g >
+<title>BackendRun (16,733,338 samples, 1.59%)</title><rect x="10.0" y="677" width="18.8" height="15.0" fill="rgb(224,90,21)" rx="2" ry="2" />
+<text  x="13.00" y="687.5" ></text>
+</g>
+<g >
+<title>exec_mpp_query (16,733,338 samples, 1.59%)</title><rect x="10.0" y="645" width="18.8" height="15.0" fill="rgb(209,18,4)" rx="2" ry="2" />
+<text  x="13.00" y="655.5" ></text>
+</g>
+<g >
+<title>ExecScanFetch (35,541,682 samples, 3.38%)</title><rect x="502.5" y="325" width="39.9" height="15.0" fill="rgb(222,80,19)" rx="2" ry="2" />
+<text  x="505.52" y="335.5" >Exe..</text>
+</g>
+<g >
+<title>PortalRunSelect (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="581" width="1134.0" height="15.0" fill="rgb(245,188,45)" rx="2" ry="2" />
+<text  x="31.78" y="591.5" >PortalRunSelect</text>
+</g>
+<g >
+<title>pax::OrcFormatReader::ReadStripeWithProjection (16,733,338 samples, 1.59%)</title><rect x="10.0" y="229" width="18.8" height="15.0" fill="rgb(229,111,26)" rx="2" ry="2" />
+<text  x="13.00" y="239.5" ></text>
+</g>
+<g >
+<title>ExecInterpExpr (115,667,813 samples, 11.00%)</title><rect x="57.2" y="357" width="129.7" height="15.0" fill="rgb(225,96,22)" rx="2" ry="2" />
+<text  x="60.15" y="367.5" >ExecInterpExpr</text>
+</g>
+<g >
+<title>tts_virtual_clear (28,652,284 samples, 2.72%)</title><rect x="392.6" y="293" width="32.2" height="15.0" fill="rgb(235,140,33)" rx="2" ry="2" />
+<text  x="395.61" y="303.5" >tt..</text>
+</g>
+<g >
+<title>advance_aggregates (115,667,813 samples, 11.00%)</title><rect x="57.2" y="389" width="129.7" height="15.0" fill="rgb(252,220,52)" rx="2" ry="2" />
+<text  x="60.15" y="399.5" >advance_aggregates</text>
+</g>
+<g >
+<title>pax::OrcGroup::ReadTuple (286,901,907 samples, 27.28%)</title><rect x="820.5" y="229" width="321.9" height="15.0" fill="rgb(235,138,33)" rx="2" ry="2" />
+<text  x="823.45" y="239.5" >pax::OrcGroup::ReadTuple</text>
+</g>
+<g >
+<title>pax::OrcReader::ReadTuple (354,125,165 samples, 33.67%)</title><rect x="761.9" y="245" width="397.3" height="15.0" fill="rgb(232,127,30)" rx="2" ry="2" />
+<text  x="764.86" y="255.5" >pax::OrcReader::ReadTuple</text>
+</g>
+<g >
+<title>execMotionSender (16,733,338 samples, 1.59%)</title><rect x="10.0" y="501" width="18.8" height="15.0" fill="rgb(240,161,38)" rx="2" ry="2" />
+<text  x="13.00" y="511.5" ></text>
+</g>
+<g >
+<title>execMotionSender (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="469" width="1134.0" height="15.0" fill="rgb(240,161,38)" rx="2" ry="2" />
+<text  x="31.78" y="479.5" >execMotionSender</text>
+</g>
+<g >
+<title>_int_free (3,167,497 samples, 0.30%)</title><rect x="1159.2" y="37" width="3.6" height="15.0" fill="rgb(247,196,46)" rx="2" ry="2" />
+<text  x="1162.23" y="47.5" ></text>
+</g>
+<g >
+<title>ExecScan (16,733,338 samples, 1.59%)</title><rect x="10.0" y="373" width="18.8" height="15.0" fill="rgb(237,150,36)" rx="2" ry="2" />
+<text  x="13.00" y="383.5" ></text>
+</g>
+<g >
+<title> (15,007,808 samples, 1.43%)</title><rect x="1142.4" y="213" width="16.8" height="15.0" fill="rgb(232,128,30)" rx="2" ry="2" />
+<text  x="1145.39" y="223.5" ></text>
+</g>
+<g >
+<title>pax::porc::proto::Footer::~Footer (3,167,497 samples, 0.30%)</title><rect x="1159.2" y="133" width="3.6" height="15.0" fill="rgb(218,59,14)" rx="2" ry="2" />
+<text  x="1162.23" y="143.5" ></text>
+</g>
+<g >
+<title>ExecProcNode (16,733,338 samples, 1.59%)</title><rect x="10.0" y="549" width="18.8" height="15.0" fill="rgb(221,75,18)" rx="2" ry="2" />
+<text  x="13.00" y="559.5" ></text>
+</g>
+<g >
+<title>RedZoneHandler_DetectRunawaySession (22,662,870 samples, 2.16%)</title><rect x="517.0" y="309" width="25.4" height="15.0" fill="rgb(212,36,8)" rx="2" ry="2" />
+<text  x="519.98" y="319.5" >R..</text>
+</g>
+<g >
+<title>pax::OrcReader::~OrcReader (3,167,497 samples, 0.30%)</title><rect x="1159.2" y="165" width="3.6" height="15.0" fill="rgb(215,49,11)" rx="2" ry="2" />
+<text  x="1162.23" y="175.5" ></text>
+</g>
+<g >
+<title>MemoryContextSwitchTo (22,856,463 samples, 2.17%)</title><rect x="161.3" y="325" width="25.6" height="15.0" fill="rgb(234,133,32)" rx="2" ry="2" />
+<text  x="164.30" y="335.5" >M..</text>
+</g>
+<g >
+<title>io_uring_submit_and_wait (16,733,338 samples, 1.59%)</title><rect x="10.0" y="181" width="18.8" height="15.0" fill="rgb(247,194,46)" rx="2" ry="2" />
+<text  x="13.00" y="191.5" ></text>
+</g>
+<g >
+<title>ExecProcNodeGPDB (16,733,338 samples, 1.59%)</title><rect x="10.0" y="469" width="18.8" height="15.0" fill="rgb(230,116,27)" rx="2" ry="2" />
+<text  x="13.00" y="479.5" ></text>
+</g>
+<g >
+<title>google::protobuf::internal::ParseContext::ParseMessage (24,257,828 samples, 2.31%)</title><rect x="1162.8" y="709" width="27.2" height="15.0" fill="rgb(230,119,28)" rx="2" ry="2" />
+<text  x="1165.78" y="719.5" >g..</text>
+</g>
+<g >
+<title>BackendStartup (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="661" width="1134.0" height="15.0" fill="rgb(243,177,42)" rx="2" ry="2" />
+<text  x="31.78" y="671.5" >BackendStartup</text>
+</g>
+<g >
+<title>__libc_start_call_main (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="725" width="1134.0" height="15.0" fill="rgb(210,26,6)" rx="2" ry="2" />
+<text  x="31.78" y="735.5" >__libc_start_call_main</text>
+</g>
+<g >
+<title>ExecMotion (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="485" width="1134.0" height="15.0" fill="rgb(230,119,28)" rx="2" ry="2" />
+<text  x="31.78" y="495.5" >ExecMotion</text>
+</g>
+<g >
+<title>pax::OrcFormatReader::~OrcFormatReader (3,167,497 samples, 0.30%)</title><rect x="1159.2" y="149" width="3.6" height="15.0" fill="rgb(244,180,43)" rx="2" ry="2" />
+<text  x="1162.23" y="159.5" ></text>
+</g>
+<g >
+<title>google::protobuf::RepeatedPtrField&lt;pax::stats::ColumnBasicInfo&gt;::~RepeatedPtrField (3,167,497 samples, 0.30%)</title><rect x="1159.2" y="85" width="3.6" height="15.0" fill="rgb(209,19,4)" rx="2" ry="2" />
+<text  x="1162.23" y="95.5" ></text>
+</g>
+<g >
+<title>ExecProcNodeGPDB (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="501" width="1134.0" height="15.0" fill="rgb(230,116,27)" rx="2" ry="2" />
+<text  x="31.78" y="511.5" >ExecProcNodeGPDB</text>
+</g>
+<g >
+<title>ExecutePlan (16,733,338 samples, 1.59%)</title><rect x="10.0" y="565" width="18.8" height="15.0" fill="rgb(241,167,40)" rx="2" ry="2" />
+<text  x="13.00" y="575.5" ></text>
+</g>
+<g >
+<title>pax::TableReader::ReadTuple (407,091,993 samples, 38.71%)</title><rect x="706.0" y="261" width="456.8" height="15.0" fill="rgb(216,53,12)" rx="2" ry="2" />
+<text  x="708.98" y="271.5" >pax::TableReader::ReadTuple</text>
+</g>
+<g >
+<title>main (16,733,338 samples, 1.59%)</title><rect x="10.0" y="741" width="18.8" height="15.0" fill="rgb(243,179,42)" rx="2" ry="2" />
+<text  x="13.00" y="751.5" ></text>
+</g>
+<g >
+<title>MemoryContextSwitchTo (22,315,169 samples, 2.12%)</title><rect x="680.9" y="261" width="25.1" height="15.0" fill="rgb(234,133,32)" rx="2" ry="2" />
+<text  x="683.94" y="271.5" >M..</text>
+</g>
+<g >
+<title>fetch_input_tuple (16,733,338 samples, 1.59%)</title><rect x="10.0" y="421" width="18.8" height="15.0" fill="rgb(217,58,14)" rx="2" ry="2" />
+<text  x="13.00" y="431.5" ></text>
+</g>
+<g >
+<title>agg_retrieve_direct (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="405" width="1134.0" height="15.0" fill="rgb(206,7,1)" rx="2" ry="2" />
+<text  x="31.78" y="415.5" >agg_retrieve_direct</text>
+</g>
+<g >
+<title>ExecProcNode (846,115,150 samples, 80.46%)</title><rect x="213.4" y="373" width="949.4" height="15.0" fill="rgb(221,75,18)" rx="2" ry="2" />
+<text  x="216.35" y="383.5" >ExecProcNode</text>
+</g>
+<g >
+<title>ExecInterpExpr (69,301,593 samples, 6.59%)</title><rect x="424.8" y="293" width="77.7" height="15.0" fill="rgb(225,96,22)" rx="2" ry="2" />
+<text  x="427.76" y="303.5" >ExecInte..</text>
+</g>
+<g >
+<title>ExecClearTuple (28,652,284 samples, 2.72%)</title><rect x="392.6" y="309" width="32.2" height="15.0" fill="rgb(232,127,30)" rx="2" ry="2" />
+<text  x="395.61" y="319.5" >Ex..</text>
+</g>
+<g >
+<title>ExecAggPlainTransByVal (46,277,768 samples, 4.40%)</title><rect x="135.0" y="341" width="51.9" height="15.0" fill="rgb(223,83,19)" rx="2" ry="2" />
+<text  x="138.02" y="351.5" >ExecA..</text>
+</g>
+<g >
+<title>ExecutorRun (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="565" width="1134.0" height="15.0" fill="rgb(245,188,45)" rx="2" ry="2" />
+<text  x="31.78" y="575.5" >ExecutorRun</text>
+</g>
+<g >
+<title>ExecAgg (16,733,338 samples, 1.59%)</title><rect x="10.0" y="453" width="18.8" height="15.0" fill="rgb(250,207,49)" rx="2" ry="2" />
+<text  x="13.00" y="463.5" ></text>
+</g>
+<g >
+<title>main (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="709" width="1134.0" height="15.0" fill="rgb(243,179,42)" rx="2" ry="2" />
+<text  x="31.78" y="719.5" >main</text>
+</g>
+<g >
+<title>BackendStartup (16,733,338 samples, 1.59%)</title><rect x="10.0" y="693" width="18.8" height="15.0" fill="rgb(243,177,42)" rx="2" ry="2" />
+<text  x="13.00" y="703.5" ></text>
+</g>
+<g >
+<title>ExecProcNodeGPDB (16,733,338 samples, 1.59%)</title><rect x="10.0" y="533" width="18.8" height="15.0" fill="rgb(230,116,27)" rx="2" ry="2" />
+<text  x="13.00" y="543.5" ></text>
+</g>
+<g >
+<title>ExecutorRun (16,733,338 samples, 1.59%)</title><rect x="10.0" y="597" width="18.8" height="15.0" fill="rgb(245,188,45)" rx="2" ry="2" />
+<text  x="13.00" y="607.5" ></text>
+</g>
+<g >
+<title>all (1,051,599,625 samples, 100%)</title><rect x="10.0" y="789" width="1180.0" height="15.0" fill="rgb(213,39,9)" rx="2" ry="2" />
+<text  x="13.00" y="799.5" ></text>
+</g>
+<g >
+<title>pax::OrcReader::ReadTuple (16,733,338 samples, 1.59%)</title><rect x="10.0" y="277" width="18.8" height="15.0" fill="rgb(232,127,30)" rx="2" ry="2" />
+<text  x="13.00" y="287.5" ></text>
+</g>
+<g >
+<title>ExecScan (804,986,044 samples, 76.55%)</title><rect x="259.5" y="341" width="903.3" height="15.0" fill="rgb(237,150,36)" rx="2" ry="2" />
+<text  x="262.51" y="351.5" >ExecScan</text>
+</g>
+<g >
+<title>google::protobuf::internal::ParseContext::ParseMessage (24,257,828 samples, 2.31%)</title><rect x="1162.8" y="677" width="27.2" height="15.0" fill="rgb(230,119,28)" rx="2" ry="2" />
+<text  x="1165.78" y="687.5" >g..</text>
+</g>
+<g >
+<title>agg_retrieve_direct (16,733,338 samples, 1.59%)</title><rect x="10.0" y="437" width="18.8" height="15.0" fill="rgb(206,7,1)" rx="2" ry="2" />
+<text  x="13.00" y="447.5" ></text>
+</g>
+<g >
+<title>standard_ExecutorRun (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="549" width="1134.0" height="15.0" fill="rgb(247,196,47)" rx="2" ry="2" />
+<text  x="31.78" y="559.5" >standard_ExecutorRun</text>
+</g>
+<g >
+<title>std::__uniq_ptr_impl&lt;pax::MicroPartitionReader::Group, std::default_delete&lt;pax::MicroPartitionReader::Group&gt; &gt;::_M_ptr (15,007,808 samples, 1.43%)</title><rect x="1142.4" y="181" width="16.8" height="15.0" fill="rgb(207,9,2)" rx="2" ry="2" />
+<text  x="1145.39" y="191.5" ></text>
+</g>
+<g >
+<title>_start (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="757" width="1134.0" height="15.0" fill="rgb(245,185,44)" rx="2" ry="2" />
+<text  x="31.78" y="767.5" >_start</text>
+</g>
+<g >
+<title>exec_mpp_query (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="613" width="1134.0" height="15.0" fill="rgb(209,18,4)" rx="2" ry="2" />
+<text  x="31.78" y="623.5" >exec_mpp_query</text>
+</g>
+<g >
+<title>ExecutePlan (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="533" width="1134.0" height="15.0" fill="rgb(241,167,40)" rx="2" ry="2" />
+<text  x="31.78" y="543.5" >ExecutePlan</text>
+</g>
+<g >
+<title>std::unique_ptr&lt;pax::MicroPartitionReader, std::default_delete&lt;pax::MicroPartitionReader&gt; &gt;::reset (3,167,497 samples, 0.30%)</title><rect x="1159.2" y="229" width="3.6" height="15.0" fill="rgb(225,94,22)" rx="2" ry="2" />
+<text  x="1162.23" y="239.5" ></text>
+</g>
+<g >
+<title>pax::porc::proto::Footer::~Footer (3,167,497 samples, 0.30%)</title><rect x="1159.2" y="117" width="3.6" height="15.0" fill="rgb(218,59,14)" rx="2" ry="2" />
+<text  x="1162.23" y="127.5" ></text>
+</g>
+<g >
+<title>ExecProcNode (16,733,338 samples, 1.59%)</title><rect x="10.0" y="405" width="18.8" height="15.0" fill="rgb(221,75,18)" rx="2" ry="2" />
+<text  x="13.00" y="415.5" ></text>
+</g>
+<g >
+<title>BackoffBackendTick (2,512,562 samples, 0.24%)</title><rect x="514.2" y="309" width="2.8" height="15.0" fill="rgb(250,209,50)" rx="2" ry="2" />
+<text  x="517.16" y="319.5" ></text>
+</g>
+<g >
+<title>pax::CCPaxAccessMethod::ScanGetNextSlot (528,518,732 samples, 50.26%)</title><rect x="569.7" y="293" width="593.1" height="15.0" fill="rgb(229,113,27)" rx="2" ry="2" />
+<text  x="572.73" y="303.5" >pax::CCPaxAccessMethod::ScanGetNextSlot</text>
+</g>
+<g >
+<title>PortalRun (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="597" width="1134.0" height="15.0" fill="rgb(223,85,20)" rx="2" ry="2" />
+<text  x="31.78" y="607.5" >PortalRun</text>
+</g>
+<g >
+<title>PostgresMain (16,733,338 samples, 1.59%)</title><rect x="10.0" y="661" width="18.8" height="15.0" fill="rgb(227,103,24)" rx="2" ry="2" />
+<text  x="13.00" y="671.5" ></text>
+</g>
+<g >
+<title>pax::TableReader::ReadTuple (16,733,338 samples, 1.59%)</title><rect x="10.0" y="293" width="18.8" height="15.0" fill="rgb(216,53,12)" rx="2" ry="2" />
+<text  x="13.00" y="303.5" ></text>
+</g>
+<g >
+<title>std::default_delete&lt;pax::MicroPartitionReader&gt;::operator (3,167,497 samples, 0.30%)</title><rect x="1159.2" y="197" width="3.6" height="15.0" fill="rgb(229,111,26)" rx="2" ry="2" />
+<text  x="1162.23" y="207.5" ></text>
+</g>
+<g >
+<title>ExecProcNodeGPDB (846,115,150 samples, 80.46%)</title><rect x="213.4" y="357" width="949.4" height="15.0" fill="rgb(230,116,27)" rx="2" ry="2" />
+<text  x="216.35" y="367.5" >ExecProcNodeGPDB</text>
+</g>
+<g >
+<title>GetColumnDatum (92,588,344 samples, 8.80%)</title><rect x="1038.5" y="213" width="103.9" height="15.0" fill="rgb(209,22,5)" rx="2" ry="2" />
+<text  x="1041.49" y="223.5" >GetColumnDatum</text>
+</g>
+<g >
+<title>std::unique_ptr&lt;pax::MicroPartitionReader::Group, std::default_delete&lt;pax::MicroPartitionReader::Group&gt; &gt;::operator (15,007,808 samples, 1.43%)</title><rect x="1142.4" y="229" width="16.8" height="15.0" fill="rgb(218,62,15)" rx="2" ry="2" />
+<text  x="1145.39" y="239.5" ></text>
+</g>
+<g >
+<title>ExecProcNodeGPDB (16,733,338 samples, 1.59%)</title><rect x="10.0" y="389" width="18.8" height="15.0" fill="rgb(230,116,27)" rx="2" ry="2" />
+<text  x="13.00" y="399.5" ></text>
+</g>
+<g >
+<title>ExecProject (97,953,877 samples, 9.31%)</title><rect x="392.6" y="325" width="109.9" height="15.0" fill="rgb(254,226,54)" rx="2" ry="2" />
+<text  x="395.61" y="335.5" >ExecProject</text>
+</g>
+<g >
+<title>ExecProcNodeGPDB (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="437" width="1134.0" height="15.0" fill="rgb(230,116,27)" rx="2" ry="2" />
+<text  x="31.78" y="447.5" >ExecProcNodeGPDB</text>
+</g>
+<g >
+<title>table_scan_getnextslot (528,518,732 samples, 50.26%)</title><rect x="569.7" y="309" width="593.1" height="15.0" fill="rgb(245,187,44)" rx="2" ry="2" />
+<text  x="572.73" y="319.5" >table_scan_getnextslot</text>
+</g>
+<g >
+<title>ExecStoreVirtualTuple (23,162,629 samples, 2.20%)</title><rect x="735.9" y="245" width="26.0" height="15.0" fill="rgb(237,149,35)" rx="2" ry="2" />
+<text  x="738.87" y="255.5" >E..</text>
+</g>
+<g >
+<title>pax::porc::proto::Footer::_InternalParse (24,257,828 samples, 2.31%)</title><rect x="1162.8" y="725" width="27.2" height="15.0" fill="rgb(212,33,8)" rx="2" ry="2" />
+<text  x="1165.78" y="735.5" >p..</text>
+</g>
+<g >
+<title>SeqNext (552,869,651 samples, 52.57%)</title><rect x="542.4" y="325" width="620.4" height="15.0" fill="rgb(214,41,10)" rx="2" ry="2" />
+<text  x="545.41" y="335.5" >SeqNext</text>
+</g>
+<g >
+<title>ServerLoop.isra.0 (16,733,338 samples, 1.59%)</title><rect x="10.0" y="709" width="18.8" height="15.0" fill="rgb(250,207,49)" rx="2" ry="2" />
+<text  x="13.00" y="719.5" ></text>
+</g>
+<g >
+<title>ExecProcNode (1,010,608,459 samples, 96.10%)</title><rect x="28.8" y="517" width="1134.0" height="15.0" fill="rgb(221,75,18)" rx="2" ry="2" />
+<text  x="31.78" y="527.5" >ExecProcNode</text>
+</g>
+<g >
+<title>google::protobuf::internal::ReadTag (24,257,828 samples, 2.31%)</title><rect x="1162.8" y="645" width="27.2" height="15.0" fill="rgb(208,14,3)" rx="2" ry="2" />
+<text  x="1165.78" y="655.5" >g..</text>
+</g>
+<g >
+<title>fetch_input_tuple (869,650,583 samples, 82.70%)</title><rect x="186.9" y="389" width="975.9" height="15.0" fill="rgb(217,58,14)" rx="2" ry="2" />
+<text  x="189.95" y="399.5" >fetch_input_tuple</text>
+</g>
+<g >
+<title>bool google::protobuf::internal::MergeFromImpl&lt;false&gt; (24,257,828 samples, 2.31%)</title><rect x="1162.8" y="741" width="27.2" height="15.0" fill="rgb(248,200,47)" rx="2" ry="2" />
+<text  x="1165.78" y="751.5" >b..</text>
+</g>
+<g >
+<title>__libc_start_call_main (16,733,338 samples, 1.59%)</title><rect x="10.0" y="757" width="18.8" height="15.0" fill="rgb(210,26,6)" rx="2" ry="2" />
+<text  x="13.00" y="767.5" ></text>
+</g>
+<g >
+<title>pax::OrcReader::~OrcReader (3,167,497 samples, 0.30%)</title><rect x="1159.2" y="181" width="3.6" height="15.0" fill="rgb(215,49,11)" rx="2" ry="2" />
+<text  x="1162.23" y="191.5" ></text>
+</g>
+</g>
+</svg>

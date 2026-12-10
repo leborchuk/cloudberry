@@ -1,0 +1,14 @@
+{
+  "timestamp": "2026-12-10T16:05:08.627090+03:00",
+  "table": "lineitem_sf10_aoco",
+  "planner": "off",
+  "repeats_per_capture": 20,
+  "session_id": 390,
+  "qe_pid": 41149,
+  "qe_process": "41149 postgres: 15342, xifos phase0 127.0.0.1(50420) con390 seg0 idle",
+  "record_event": "cycles:u",
+  "record_frequency_hz": 199,
+  "call_graph": "dwarf,8192",
+  "stat_events": "task-clock,cycles,instructions,branches,branch-misses,cache-references,cache-misses,context-switches,cpu-migrations,page-faults",
+  "git_revision": "f3056cb9666fc8d938b4f5c9c113499289f16adf"
+}

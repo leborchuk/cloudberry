@@ -1,0 +1,42 @@
+2026-12-09T11:21:59+03:00
+f3056cb9666fc8d938b4f5c9c113499289f16adf
+Linux 7.0.0-38-generic
+CPU(s):                                  20
+Model name:                              13th Gen Intel(R) Core(TM) i7-13700H
+Thread(s) per core:                      2
+Core(s) per socket:                      14
+CPU(s) scaling MHz:                      55%
+CPU max MHz:                             5000.0000
+               total        used        free      shared  buff/cache   available
+Mem:            31Gi       6.9Gi       3.1Gi       1.1Gi        21Gi        24Gi
+Swap:           36Gi       1.6Gi        35Gi
+ '--prefix=/tmp/cb-phase0/install' '--enable-orca' '--enable-pax' 'CFLAGS=-O2 -g -fno-omit-frame-pointer' 'CXXFLAGS=-O2 -g -fno-omit-frame-pointer'
+ dbid | content | role | preferred_role | mode | status | port  |  hostname  |  address   |                            datadir                            | warehouseid 
+------+---------+------+----------------+------+--------+-------+------------+------------+---------------------------------------------------------------+-------------
+    1 |      -1 | p    | p              | n    | u      | 15340 | 113939294i | 113939294i | /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/qddir/demoDataDir-1  |           0
+    2 |       0 | p    | p              | n    | u      | 15342 | 113939294i | 113939294i | /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/dbfast1/demoDataDir0 |           0
+    3 |       1 | p    | p              | n    | u      | 15343 | 113939294i | 113939294i | /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/dbfast2/demoDataDir1 |           0
+    4 |       2 | p    | p              | n    | u      | 15344 | 113939294i | 113939294i | /tmp/cb-phase0/src/gpAux/gpdemo/datadirs/dbfast3/demoDataDir2 |           0
+(4 rows)
+
+ enable_parallel 
+-----------------
+ off
+(1 row)
+
+ max_parallel_workers_per_gather 
+---------------------------------
+ 2
+(1 row)
+
+ shared_buffers 
+----------------
+ 125MB
+(1 row)
+
+ gp_interconnect_type 
+----------------------
+ udpifc
+(1 row)
+
+ERROR:  unrecognized configuration parameter "pax.storage_format"
