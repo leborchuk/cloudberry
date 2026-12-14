@@ -21,7 +21,7 @@
  *	  An Arrow memory pool whose bytes the vmem tracker knows about.
  *
  * IDENTIFICATION
- *	  contrib/datalake_fdw/src/format/arrow_memory_pool.cpp
+ *	  gpcontrib/arrow_kit/format/arrow_memory_pool.cpp
  *
  *-------------------------------------------------------------------------
  */

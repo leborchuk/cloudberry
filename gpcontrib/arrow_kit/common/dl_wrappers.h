@@ -21,7 +21,7 @@
  *	  The boundaries between C++ code and the PostgreSQL runtime.
  *
  * IDENTIFICATION
- *	  contrib/datalake_fdw/src/common/dl_wrappers.h
+ *	  gpcontrib/arrow_kit/common/dl_wrappers.h
  *
  *-------------------------------------------------------------------------
  */

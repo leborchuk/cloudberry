@@ -120,6 +120,9 @@ set(pax_access_src
     access/pax_updater.cc
     access/pax_visimap.cc
     access/pax_scanner.cc)
+if (VEC_BUILD)
+  set(pax_access_src ${pax_access_src} access/vec_exec.cc access/vec_filter.cc access/vec_topk.cc)
+endif()
 
 set(pax_catalog_src
     catalog/pax_fastsequence.cc
@@ -159,12 +162,7 @@ set(pax_vec_src
   storage/vec/pax_vec_comm.cc
   storage/vec/pax_vec_reader.cc
 )
-if (VEC_BUILD)
-set(pax_vec_src ${pax_vec_src}
-  storage/vec_parallel_common.cc
-  storage/vec_parallel_pax.cc
-)
-endif()
+
 
 # add tabulate which used in the UDF
 SET(INSTALL_TABULATE OFF)
@@ -224,20 +222,9 @@ endif()
 
 # vec build
 if (VEC_BUILD)
-  find_package(PkgConfig REQUIRED)
-  pkg_check_modules(GLIB REQUIRED glib-2.0)
-  set(pax_target_include
-      ${pax_target_include}
-      ${VEC_HOME}/src/include # for utils/tuptable_vec.h
-      ${INSTALL_HOME}/include  # for arrow-glib/arrow-glib.h and otehr arrow interface
-      ${GLIB_INCLUDE_DIRS} # for glib-object.h
-  )
-  set(pax_target_link_directories
-      ${pax_target_link_directories}
-      ${INSTALL_HOME}/lib)
-  set(pax_target_link_libs
-      ${pax_target_link_libs}
-      arrow arrow_dataset)
+  set(pax_target_include ${pax_target_include} ${ARROW_INCLUDE_DIRS})
+  set(pax_target_link_directories ${pax_target_link_directories} ${ARROW_LIBRARY_DIRS})
+  set(pax_target_link_libs ${pax_target_link_libs} arrow_kit ${ARROW_LIBRARIES})
 endif(VEC_BUILD)
 
 target_include_directories(pax PUBLIC ${pax_target_include})
@@ -300,7 +287,7 @@ if(BUILD_GBENCH)
     target_link_directories(bench_main PUBLIC ${pax_target_link_directories})
     target_link_libraries(bench_main PUBLIC ${pax_target_link_libs} gtest gmock benchmark postgres)
     if (VEC_BUILD)
-      target_link_libraries(bench_main PRIVATE arrow arrow_dataset)
+      target_link_libraries(bench_main PRIVATE ${ARROW_LIBRARIES})
     endif(VEC_BUILD)
 endif(BUILD_GBENCH)
 

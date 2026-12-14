@@ -101,13 +101,6 @@ set(pax_vec_src
   storage/vec/pax_vec_reader.cc
 )
 
-if(VEC_BUILD)
-set(pax_vec_src ${pax_vec_src}
-  storage/vec_parallel_common.cc
-   )
-
-endif()
-
 set(pax_target_include ${ZTSD_HEADER} ${CMAKE_CURRENT_SOURCE_DIR} ${CBDB_INCLUDE_DIR} contrib/tabulate/include)
 set(pax_target_link_libs zstd z)
 # protobuf v22+ on macOS splits its abseil deps into separate libs;
@@ -136,19 +129,10 @@ endif()
 # vec build
 if (VEC_BUILD)
   find_package(PkgConfig REQUIRED)
-  pkg_check_modules(GLIB REQUIRED glib-2.0)
-  set(pax_target_include
-      ${pax_target_include}
-      ${VEC_HOME}/src/include # for utils/tuptable_vec.h
-      ${INSTALL_HOME}/include  # for arrow-glib/arrow-glib.h and otehr arrow interface
-      ${GLIB_INCLUDE_DIRS} # for glib-object.h
-  )
-  set(pax_target_link_directories
-      ${pax_target_link_directories}
-      ${INSTALL_HOME}/lib)
-  set(pax_target_link_libs
-      ${pax_target_link_libs}
-      arrow arrow_dataset)
+  pkg_check_modules(ARROW REQUIRED arrow)
+  set(pax_target_include ${pax_target_include} ${ARROW_INCLUDE_DIRS})
+  set(pax_target_link_directories ${pax_target_link_directories} ${ARROW_LIBRARY_DIRS})
+  set(pax_target_link_libs ${pax_target_link_libs} arrow_kit ${ARROW_LIBRARIES})
 endif(VEC_BUILD)
 
 add_library(paxformat SHARED ${PROTO_SRCS} ${pax_storage_src} ${pax_clustering_src} ${pax_exceptions_src} ${pax_comm_src} ${pax_vec_src})

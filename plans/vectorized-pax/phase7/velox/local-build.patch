@@ -1,0 +1,25 @@
+diff --git a/CMake/resolve_dependency_modules/gflags.cmake b/CMake/resolve_dependency_modules/gflags.cmake
+index c43684e..96febbf 100644
+--- a/CMake/resolve_dependency_modules/gflags.cmake
++++ b/CMake/resolve_dependency_modules/gflags.cmake
+@@ -50,7 +50,7 @@ set(GFLAGS_BUILD_SHARED_LIBS ${VELOX_BUILD_SHARED})
+ # override BUNDLED gflags would only emit the shared variants and CMake
+ # would fall back to a literal `-lgflags_static` that the linker can't
+ # resolve. Cost is one extra small static archive.
+-set(GFLAGS_BUILD_STATIC_LIBS ON)
++set(GFLAGS_BUILD_STATIC_LIBS OFF)
+ 
+ set(GFLAGS_BUILD_gflags_LIB ON)
+ set(GFLAGS_BUILD_gflags_nothreads_LIB ON)
+diff --git a/velox/exec/CMakeLists.txt b/velox/exec/CMakeLists.txt
+index 5295fb7..e8df46d 100644
+--- a/velox/exec/CMakeLists.txt
++++ b/velox/exec/CMakeLists.txt
+@@ -278,7 +278,6 @@ if(${VELOX_ENABLE_BENCHMARKS})
+ endif()
+ 
+ add_subdirectory(prefixsort)
+-add_subdirectory(rpc)
+ add_subdirectory(trace)
+ add_subdirectory(window)
+ 

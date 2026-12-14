@@ -1,0 +1,134 @@
+[
+  {
+    "query": "count_star",
+    "engine": "native",
+    "success": true,
+    "output": "1000000\n"
+  },
+  {
+    "query": "count_star",
+    "engine": "velox",
+    "success": true,
+    "output": "1000000\n"
+  },
+  {
+    "query": "filtered_count_sum",
+    "engine": "native",
+    "success": true,
+    "output": "14174|80778\n"
+  },
+  {
+    "query": "filtered_count_sum",
+    "engine": "velox",
+    "success": true,
+    "output": "14174|80778\n"
+  },
+  {
+    "query": "count_sum",
+    "engine": "native",
+    "success": true,
+    "output": "1000000|80778\n"
+  },
+  {
+    "query": "count_sum",
+    "engine": "velox",
+    "success": true,
+    "output": "1000000|80778\n"
+  },
+  {
+    "query": "count_text",
+    "engine": "native",
+    "success": true,
+    "output": "1000000\n"
+  },
+  {
+    "query": "count_text",
+    "engine": "velox",
+    "success": true,
+    "output": "1000000\n"
+  },
+  {
+    "query": "minmax_date",
+    "engine": "native",
+    "success": true,
+    "output": "2013-07-15|2013-07-15\n"
+  },
+  {
+    "query": "minmax_date",
+    "engine": "velox",
+    "success": true,
+    "output": "2013-07-15|2013-07-15\n"
+  },
+  {
+    "query": "minmax_int8",
+    "engine": "native",
+    "success": true,
+    "output": "-9219796849203399214|9222515233733751618\n"
+  },
+  {
+    "query": "minmax_int8",
+    "engine": "velox",
+    "success": true,
+    "output": "-9219796849203399214|9222515233733751618\n"
+  },
+  {
+    "query": "avg_fallback",
+    "engine": "native",
+    "success": true,
+    "output": "1948194877894919562\n"
+  },
+  {
+    "query": "avg_fallback",
+    "engine": "velox",
+    "success": true,
+    "output": "1948194877894919562\n"
+  },
+  {
+    "query": "mixed_types",
+    "engine": "native",
+    "success": true,
+    "output": "5|3|4|4|11|-200|800|2019-12-31|2020-01-03\n"
+  },
+  {
+    "query": "mixed_types",
+    "engine": "velox",
+    "success": true,
+    "output": "5|3|4|4|11|-200|800|2019-12-31|2020-01-03\n"
+  },
+  {
+    "query": "filtered_nulls",
+    "engine": "native",
+    "success": true,
+    "output": "3|1|2|-200|300\n"
+  },
+  {
+    "query": "filtered_nulls",
+    "engine": "velox",
+    "success": true,
+    "output": "3|1|2|-200|300\n"
+  },
+  {
+    "query": "empty_result",
+    "engine": "native",
+    "success": true,
+    "output": "0|0|0|0|||||\n"
+  },
+  {
+    "query": "empty_result",
+    "engine": "velox",
+    "success": true,
+    "output": "0|0|0|0|||||\n"
+  },
+  {
+    "query": "empty_hits",
+    "engine": "native",
+    "success": true,
+    "output": "45617|-9219796849203399214|-11080452540409301\n"
+  },
+  {
+    "query": "empty_hits",
+    "engine": "velox",
+    "success": true,
+    "output": "45617|-9219796849203399214|-11080452540409301\n"
+  }
+]

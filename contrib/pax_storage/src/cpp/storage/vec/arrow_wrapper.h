@@ -37,6 +37,7 @@
 #undef MONTH
 #undef YEAR
 #undef DAY
+#undef WEEK
 #undef JULIAN
 #undef TZ
 #undef DTZ
@@ -65,8 +66,7 @@
 #include <arrow/c/abi.h>
 #include <arrow/c/bridge.h>
 #include <arrow/compute/api_scalar.h>
-#include <arrow/dataset/dataset.h>
-#include <arrow/dataset/scanner.h>
+#include <arrow/compute/expression.h>
 #include <arrow/record_batch.h>
 #include <arrow/result.h>
 #include <arrow/type.h>
@@ -79,6 +79,7 @@
 #define MONTH 1
 #define YEAR 2
 #define DAY 3
+#define WEEK 24
 #define JULIAN 4
 #define TZ 5
 #define DTZ 6

@@ -1,0 +1,4 @@
+test: setup
+test: vec_exec
+test: vec_exec_pipeline
+test: teardown

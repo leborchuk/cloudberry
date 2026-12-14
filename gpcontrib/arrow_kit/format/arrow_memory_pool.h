@@ -32,7 +32,7 @@
  * ReaderProperties and the WriterProperties builder.
  *
  * IDENTIFICATION
- *	  contrib/datalake_fdw/src/format/arrow_memory_pool.h
+ *	  gpcontrib/arrow_kit/format/arrow_memory_pool.h
  *
  *-------------------------------------------------------------------------
  */

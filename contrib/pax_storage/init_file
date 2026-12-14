@@ -186,3 +186,6 @@ s/ \([a-zA-Z_0-9]+\.cc:\d+\)//
 -- end_matchsubs
 
 -- pax ignore matchers
+
+m/^ERROR:  division by zero  \(seg.*/
+s/^ERROR:  division by zero  \(seg.*/ERROR:  division by zero/

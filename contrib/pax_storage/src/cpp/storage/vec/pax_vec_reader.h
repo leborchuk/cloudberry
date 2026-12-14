@@ -35,7 +35,6 @@ namespace pax {
 
 class PaxFilter;
 class VecAdapter;
-class PaxFragmentInterface;
 
 class PaxVecReader : public MicroPartitionReaderProxy {
  public:
@@ -65,7 +64,8 @@ class PaxVecReader : public MicroPartitionReaderProxy {
 
   std::unique_ptr<MicroPartitionReader::Group> ReadGroup(size_t index) override;
 
-  std::shared_ptr<arrow::RecordBatch> ReadBatch(PaxFragmentInterface *frag);
+  std::shared_ptr<arrow::RecordBatch> ReadBatch(
+      const std::vector<int> &scan_columns, int block_num);
 
  private:
   std::shared_ptr<VecAdapter> adapter_;

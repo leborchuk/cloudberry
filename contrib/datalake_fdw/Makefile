@@ -40,13 +40,10 @@ OBJS = \
 	src/meta/engine_stub/stub_engine.o \
 	src/format/format_registry.o \
 	src/format/arrow_support.o \
-	src/format/arrow_memory_pool.o \
 	src/format/arrow_builder.o \
-	src/format/arrow_decode.o \
 	src/format/parquet/parquet_format.o \
 	src/format/parquet/parquet_read.o \
 	src/format/parquet/parquet_write.o \
-	src/common/dl_err.o \
 	src/common/dl_resource.o \
 	src/common/dl_option_util.o \
 	src/common/parser_option.o \
@@ -55,14 +52,14 @@ OBJS = \
 	src/common/s3_file_system.o \
 	src/common/backend_registry.o \
 	src/test/storage_bad_registration.o \
-	src/test/datalake_fdw_test.o
+	src/test/datalake_fdw_test.o \
+	src/test/vec_parquet_test.o
 
 HEADERS = \
 	src/common/storage_backend.h \
 	src/common/storage_backend_register.h \
 	src/common/datalake_location.h \
-	src/common/dl_kv.h \
-	src/common/dl_err.h
+	src/common/dl_kv.h
 
 # libparquet is written in terms of Arrow's types, so linking one links both.
 PKG_CONFIG ?= pkg-config
@@ -150,9 +147,13 @@ endif
 # chose, so optimization/warning settings survive.  A pre-include
 # "override CFLAGS +=" would give CFLAGS override origin and silently discard
 # Makefile.global's own "CFLAGS = @CFLAGS@" assignment.
+ARROW_KIT_DIR = $(abspath $(srcdir)/../../gpcontrib/arrow_kit)
+ARROW_KIT_BUILD_DIR = $(top_builddir)/gpcontrib/arrow_kit
+ARROW_KIT_LIB = $(ARROW_KIT_BUILD_DIR)/libarrow_kit.a
+ARROW_KIT_SOURCES = $(wildcard $(ARROW_KIT_DIR)/common/* $(ARROW_KIT_DIR)/format/*)
 PG_CFLAGS = -fvisibility=hidden
 PG_CXXFLAGS = -fvisibility=hidden -fvisibility-inlines-hidden $(DL_CXX_STD)
-PG_CPPFLAGS = -I$(srcdir)/src $(ARROW_CPPFLAGS) $(AWS_SDK_CPPFLAGS)
+PG_CPPFLAGS = -I$(srcdir)/src -I$(ARROW_KIT_DIR) -I$(ARROW_KIT_DIR)/common $(ARROW_CPPFLAGS) $(AWS_SDK_CPPFLAGS)
 
 # The regression cases live with the rest of the test material rather than in a
 # second place of their own; pg_regress is pointed at them.  REGRESS_OPTS is
@@ -208,7 +209,14 @@ endif
 
 # Shared libraries are linked with $(CC) (see src/Makefile.shlib COMPILER), so a
 # module containing C++ translation units must pull in the C++ runtime itself.
-SHLIB_LINK += -lstdc++ $(ARROW_LIBS) $(AWS_SDK_LIBS)
+SHLIB_LINK += -lstdc++ $(ARROW_KIT_LIB) $(ARROW_LIBS) $(AWS_SDK_LIBS)
+
+$(ARROW_KIT_LIB): $(ARROW_KIT_SOURCES)
+	$(MKDIR_P) $(ARROW_KIT_BUILD_DIR)
+	+$(MAKE) -C $(ARROW_KIT_BUILD_DIR) -f $(ARROW_KIT_DIR)/Makefile \
+		top_builddir='$(abspath $(top_builddir))' top_srcdir='$(abspath $(top_srcdir))' \
+		VPATH='$(ARROW_KIT_DIR)' PKG_CONFIG='$(PKG_CONFIG)' DL_CXX_STD='$(DL_CXX_STD)'
+$(shlib): $(ARROW_KIT_LIB)
 
 # The export list is the single place that decides what stays visible -- which
 # now also means none of Arrow's symbols become symbols this module offers.
@@ -259,7 +267,17 @@ dltest-install: dltest-all
 dltest-clean:
 	+$(DLTEST_MAKE) clean
 
-.PHONY: dltest-all dltest-install dltest-clean
+install-arrow-kit-headers:
+	$(MKDIR_P) '$(DESTDIR)$(includedir_server)/extension/datalake_fdw'
+	$(INSTALL_DATA) $(ARROW_KIT_DIR)/common/dl_err.h '$(DESTDIR)$(includedir_server)/extension/datalake_fdw/dl_err.h'
+
+uninstall-arrow-kit-headers:
+	$(RM) '$(DESTDIR)$(includedir_server)/extension/datalake_fdw/dl_err.h'
+
+install: install-arrow-kit-headers
+uninstall: uninstall-arrow-kit-headers
+
+.PHONY: dltest-all dltest-install dltest-clean install-arrow-kit-headers uninstall-arrow-kit-headers
 
 # Hung off check and installcheck so that both get both categories.  REGRESS_OPTS
 # has to come along: pgxs.mk is where --dbname=$(CONTRIB_TESTDB) is added to it,

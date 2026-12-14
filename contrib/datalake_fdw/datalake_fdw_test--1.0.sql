@@ -60,6 +60,11 @@ RETURNS SETOF record AS 'MODULE_PATHNAME' LANGUAGE C EXECUTE ON COORDINATOR;
 REVOKE EXECUTE ON FUNCTION datalake_parquet_read(text, int, int, int[], text)
 	FROM PUBLIC;
 
+CREATE FUNCTION datalake_parquet_vec_agg(path text, field_id int)
+RETURNS record AS 'MODULE_PATHNAME' LANGUAGE C;
+
+REVOKE EXECUTE ON FUNCTION datalake_parquet_vec_agg(text, int) FROM PUBLIC;
+
 -- Test-only storage contract functions.
 CREATE FUNCTION datalake_storage_write_text(uri text, content text,
 											 kv text[] DEFAULT NULL)

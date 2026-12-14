@@ -35,7 +35,7 @@
  * is the right trade against losing the report entirely.
  *
  * IDENTIFICATION
- *	  contrib/datalake_fdw/src/common/dl_err.h
+ *	  gpcontrib/arrow_kit/common/dl_err.h
  *
  *-------------------------------------------------------------------------
  */

@@ -110,6 +110,13 @@ install: install-data
 	@if [ -f build/src/cpp/pax_dump ]; then $(INSTALL_PROGRAM) build/src/cpp/pax_dump '$(DESTDIR)$(bindir)/pax_dump'; fi;
 	$(MAKE) -C build install
 
+.PHONY: pax-vec-test
+pax-vec-test:
+	$(PG_REGRESS) \
+		--init-file=init_file --schedule=pax_vec_schedule \
+		--load-extension=gp_inject_fault --dbname=pax_vec_test
+	$(bindir)/dropdb --if-exists pax_vec_test
+
 .PHONY: pax-test
 pax-test: 
 	@echo "Begin running pax tests"

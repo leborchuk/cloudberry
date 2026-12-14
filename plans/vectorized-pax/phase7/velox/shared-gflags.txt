@@ -1,0 +1,6 @@
+ 0x0000000000000001 (NEEDED)             Shared library: [libgflags_nothreads.so.2.3]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/tmp/cb-phase7/velox-system-build/_deps/gflags-build:]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgflags_nothreads.so.2.3]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/tmp/cb-phase7/sysroot/usr/lib/x86_64-linux-gnu:/tmp/cb-phase7/velox-system-build/_deps/glog-build:/tmp/cb-phase7/velox-system-build/_deps/gflags-build:/tmp/cb-phase7/sysroot/usr/lib]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgflags_nothreads.so.2.3]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/tmp/cb-phase7/velox-system-build/_deps/folly-build:/tmp/cb-phase7/velox-system-build/_deps/glog-build:/tmp/cb-phase7/velox-system-build/_deps/gflags-build:/tmp/cb-phase7/sysroot/usr/lib/x86_64-linux-gnu:/tmp/cb-phase7/sysroot/usr/lib:]

@@ -1,6 +1,6 @@
 # vectorized_pax — plan and architecture
 
-Status: draft v5 for review, 2026-12-09. No code yet.
+Status: living plan. See the Phase 0/1 reports, the [Phase 2–5 implementation report](vectorized-pax/phase2/REPORT.md), and the [Phase 6 implementation report](vectorized-pax/phase6/REPORT.md); later work remains subject to the measurements and limitations in those reports.
 v2: scoring model verified, pipeline architecture, phasing reworked after review.
 v3: Arrow-region model (source-agnostic marking/growth/boundary, EXPLAIN
 reflection), datalake_fdw Arrow kit reuse, pluggable batch sources,
@@ -163,11 +163,12 @@ catalogs, and the PAX file format itself.
   query can use (pure load-time cost). 14 segments on 192 cores makes the
   parallelism item first-order (Phase 0 part 4). Fixing the setup is
   workstream B (section 7).
-- **PAX loses to AOCO and AO row on `count(*)` today** (our measurement, no
-  statistics or tuning involved). A columnar format should win this query.
-  Section 2.1 documents what the code actually does on this path — **facts
-  only, no conclusions**. Why exactly PAX is slower is an open question that
-  Phase 0 answers with a profiler, before any fix is proposed.
+- The pre-Phase-0 expectation that PAX loses to AOCO and AO row on
+  `count(*)` was not reproduced on the optimized local build: SF10 PAX and
+  AOCO are tied at about 1.0s, and both are about 4x faster than AO row.
+  PAX has more per-row storage glue in the profile, while decompression is
+  minor. See the [Phase 0 report](vectorized-pax/phase0/laptop/REPORT.md).
+  Section 2.1 documents the code path as orientation for that profile.
 - ClickBench validates results exactly (`check` script). All ClickBench
   `avg`/`sum` inputs are integer types, so exact, order-independent results
   are achievable; float summation order does not affect the score.
@@ -601,11 +602,18 @@ measure end-to-end time, per-segment rows/s, peak memory; single-threaded
 per segment for all engines; engine init inside the measured region.
 Decision criteria: group-by/string performance, dependency and packaging
 cost under Apache distribution rules, build/maintenance burden, threading
-story. Velox stays behind a build flag (`--with-velox`), never a hard
+story. Velox stays behind a build flag (`USE_VELOX=ON`), never a hard
 dependency of pax. For DataFusion, the cheapest first look is its existing
 slice-level harness (cloudberry-datafusion), accepting the methodology gap;
 a fair operator-level comparison needs a thin Rust crate exposing
 DataFusion aggregates over a `RecordBatch` stream with a C ABI.
+
+Phase 7 adds an optional, narrow Velox prototype over the existing Arrow-batch
+ABI for compatible ungrouped aggregates. It is not the deferred group-by
+bake-off: average and wide-integer sum are excluded where Velox's intermediate
+state does not match PostgreSQL, and unsupported shapes use native execution as
+a whole. See `plans/vectorized-pax/phase7/README.md` for the measured protocol
+and references.
 
 ## 6. Walkthrough: the first two queries
 
@@ -698,10 +706,13 @@ chain.
      line (`log_dispatch_stats` or timing the gang setup path). A session
      pooler (e.g. Odyssey) keeps the coordinator backend alive between
      runs together with its cached idle gangs (`gp_cached_gang_threshold`)
-     and removes most of this cost — a pooler therefore **does** move the
-     score. Whether ClickBench accepts it (as a tuned entry, B2) is a
-     rules question for the maintainers, not a technical one; if it is not
-     accepted, cheaper gang creation becomes its own workstream item.
+     and may remove part of this cost. Phase 7 measured direct and Odyssey
+     session-pooled full suites on the local subset: hot totals changed by
+     -5% to +1%, with no systematic improvement, so this hypothesis is not
+     confirmed. The published full-scale setup still needs its own matched
+     measurement. Whether ClickBench accepts a pooler (as a tuned entry, B2)
+     is a rules question for the maintainers, not a technical one; cheaper
+     gang creation remains a separate workstream item.
   4. *Parallelism inventory.* The published setup runs **14 primaries on a
      192-vCPU host** (section 2) — ClickHouse uses all of them, we use
      `segments × 1` process. Does a parallel seqscan on PAX actually happen
@@ -780,6 +791,10 @@ chain.
   (`length`, `date_trunc`, `regexp_replace`), sort improvements, and the
   parallelism lever chosen in Phase 0 (segments-per-host, or intra-segment
   threads for VecScan/VecAgg).
+- **Phase 7 — pooled testing, statistics, and a narrow Velox experiment.**
+  Measure direct versus Odyssey connections, evaluate PAX min/max and Bloom
+  options, and compare compatible ungrouped native/Velox aggregates over the
+  same Arrow batches. Keep the Phase 6 narrow-plan eligibility contract.
 
 Every phase ships behind `vec_exec.mode` with: identical-results proof,
 ClickBench timing delta, and no regression in the existing pax regression

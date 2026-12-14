@@ -29,6 +29,7 @@
 
 #include "comm/cbdb_api.h"
 
+#include <algorithm>
 #include <unordered_set>
 
 #include "comm/pax_memory.h"
@@ -36,6 +37,7 @@
 #include "storage/pax.h"
 #ifdef VEC_BUILD
 #include "storage/vec/pax_vec_adapter.h"
+#define SO_TYPE_VECTOR (1U << 20)
 #endif
 
 namespace paxc {
@@ -87,6 +89,24 @@ class PaxScanDesc {
 
   bool GetNextSlot(TupleTableSlot *slot);
 
+#ifdef VEC_BUILD
+  std::shared_ptr<arrow::RecordBatch> ReadBatch();
+  const std::vector<int> &GetColumnProjectionIndex() {
+	vec_projection_ = filter_->GetColumnProjectionIndex();
+	if (vec_projection_.empty()) {
+	  auto desc = RelationGetDescr(GetRelation());
+	  for (int i = 0; i < desc->natts; i++) {
+		if (!TupleDescAttr(desc, i)->attisdropped) vec_projection_.push_back(i);
+	  }
+	}
+	if (vec_build_ctid_ &&
+		std::find(vec_projection_.begin(), vec_projection_.end(),
+				  SelfItemPointerAttributeNumber) == vec_projection_.end())
+	  vec_projection_.push_back(SelfItemPointerAttributeNumber);
+	return vec_projection_;
+  }
+#endif
+
   bool ScanAnalyzeNextBlock(BlockNumber blockno,
                             BufferAccessStrategy bstrategy);
   bool ScanAnalyzeNextTuple(TransactionId oldest_xmin, double *liverows,
@@ -133,6 +153,8 @@ class PaxScanDesc {
   std::shared_ptr<PaxFilter> filter_ = nullptr;
 #ifdef VEC_BUILD
   std::unique_ptr<VecAdapter> vec_adapter_;
+  std::vector<int> vec_projection_;
+  bool vec_build_ctid_ = false;
 #endif
 
   // used only by bitmap index scan

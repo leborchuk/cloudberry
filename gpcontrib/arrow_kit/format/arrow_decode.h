@@ -27,7 +27,7 @@
  * postgres.h must be included before this header.
  *
  * IDENTIFICATION
- *	  contrib/datalake_fdw/src/format/arrow_decode.h
+ *	  gpcontrib/arrow_kit/format/arrow_decode.h
  *
  *-------------------------------------------------------------------------
  */
@@ -36,7 +36,7 @@
 #define DL_ARROW_DECODE_H
 
 #include "common/dl_err.h"
-#include "format/format.h"
+#include "format/arrow_abi.h"
 
 /*
  * Whether a column of this Arrow type can be read as this PostgreSQL type.
@@ -46,14 +46,21 @@
  * What is accepted is what the type can hold without loss: its own Arrow type,
  * the narrower ones Iceberg lets a column be promoted from -- an int column
  * read as bigint, a float as double precision -- and Arrow's null type, which
- * is what a column the file does not have comes back as.  The modifier is
- * judged by the same rule CREATE TABLE applies, so a varchar(n) is refused
- * here for the same reason it could not have been created.
+ * is what a column the file does not have comes back as.  A caller with
+ * source-specific type restrictions supplies them through type_refusal.
  *
  * `field` is one child of the batch's schema.
  */
+typedef const char *(*DlArrowTypeRefusal)(Oid typid, int32 typmod);
+
+typedef enum DlArrowEpoch {
+	DL_ARROW_UNIX_EPOCH,
+	DL_ARROW_POSTGRES_EPOCH,
+} DlArrowEpoch;
+
 extern DlErrCode dl_arrow_decode_check(const struct ArrowSchema *field,
-									   Oid atttypid, int32 atttypmod);
+									   Oid atttypid, int32 atttypmod,
+									   DlArrowTypeRefusal type_refusal);
 
 /*
  * One value.  Only valid for a column dl_arrow_decode_check() accepted, which
@@ -68,6 +75,7 @@ extern DlErrCode dl_arrow_decode_check(const struct ArrowSchema *field,
 extern DlErrCode dl_arrow_decode_value(const struct ArrowSchema *field,
 									   const struct ArrowArray *column,
 									   int64_t row, Oid atttypid,
+									   DlArrowEpoch epoch,
 									   Datum *value, bool *isnull);
 
 #endif							/* DL_ARROW_DECODE_H */

@@ -1,0 +1,317 @@
+
+count_star engine=native
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(count)
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.042 ms
+  (slice0)    Executor memory: 113K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 2.723 ms
+
+
+count_star engine=velox
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(count)
+              Kernel Engine: velox
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.065 ms
+  (slice0)    Executor memory: 113K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 2.911 ms
+
+
+filtered_count_sum engine=native
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecFilter -> VecAgg(count, sum)
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.073 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 3.937 ms
+
+
+filtered_count_sum engine=velox
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecFilter -> VecAgg(count, sum)
+              Kernel Engine: velox
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.085 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 4.279 ms
+
+
+count_sum engine=native
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(count, sum)
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.053 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 2.115 ms
+
+
+count_sum engine=velox
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(count, sum)
+              Kernel Engine: velox
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.069 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 3.791 ms
+
+
+count_text engine=native
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(count)
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.049 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 4.484 ms
+
+
+count_text engine=velox
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(count)
+              Kernel Engine: velox
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.066 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 6.126 ms
+
+
+minmax_date engine=native
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(min, max)
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.106 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 3.693 ms
+
+
+minmax_date engine=velox
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(min, max)
+              Kernel Engine: velox
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.081 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 2.904 ms
+
+
+minmax_int8 engine=native
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(min, max)
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.110 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 5.076 ms
+
+
+minmax_int8 engine=velox
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(min, max)
+              Kernel Engine: velox
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.100 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 5.622 ms
+
+
+avg_fallback engine=native
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(avg)
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.041 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 2.575 ms
+
+
+avg_fallback engine=velox
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(avg)
+              Kernel Engine: native
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.055 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 4.120 ms
+
+
+mixed_types engine=native
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on vec_velox_cases (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(count, count, count, count, sum, min, max, min, max)
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.050 ms
+  (slice0)    Executor memory: 116K bytes.
+  (slice1)    Executor memory: 114K bytes avg x 3x(0) workers, 114K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 0.401 ms
+
+
+mixed_types engine=velox
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on vec_velox_cases (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(count, count, count, count, sum, min, max, min, max)
+              Kernel Engine: velox
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.043 ms
+  (slice0)    Executor memory: 116K bytes.
+  (slice1)    Executor memory: 114K bytes avg x 3x(0) workers, 114K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 0.390 ms
+
+
+filtered_nulls engine=native
+Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Seq Scan on vec_velox_cases (actual rows=3 loops=1)
+              Filter: (id >= 2)
+              Rows Removed by Filter: 1
+Planning Time: 0.033 ms
+  (slice0)    Executor memory: 31K bytes.
+  (slice1)    Executor memory: 116K bytes avg x 3x(0) workers, 116K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 0.254 ms
+
+
+filtered_nulls engine=velox
+Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Seq Scan on vec_velox_cases (actual rows=3 loops=1)
+              Filter: (id >= 2)
+              Rows Removed by Filter: 1
+Planning Time: 0.042 ms
+  (slice0)    Executor memory: 31K bytes.
+  (slice1)    Executor memory: 116K bytes avg x 3x(0) workers, 116K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 0.192 ms
+
+
+empty_result engine=native
+Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=0 loops=1)
+        ->  Seq Scan on vec_velox_cases (actual rows=0 loops=1)
+              Filter: (id < 0)
+              Rows Removed by Filter: 4
+Planning Time: 0.035 ms
+  (slice0)    Executor memory: 41K bytes.
+  (slice1)    Executor memory: 116K bytes avg x 3x(0) workers, 116K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 0.220 ms
+
+
+empty_result engine=velox
+Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=0 loops=1)
+        ->  Seq Scan on vec_velox_cases (actual rows=0 loops=1)
+              Filter: (id < 0)
+              Rows Removed by Filter: 4
+Planning Time: 0.033 ms
+  (slice0)    Executor memory: 41K bytes.
+  (slice1)    Executor memory: 116K bytes avg x 3x(0) workers, 116K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 0.192 ms
+
+
+empty_hits engine=native
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecFilter -> VecAgg(count, min, max)
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.064 ms
+  (slice0)    Executor memory: 115K bytes.
+  (slice1)    Executor memory: 113K bytes avg x 3x(0) workers, 113K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 5.794 ms
+
+
+empty_hits engine=velox
+Finalize Aggregate (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecFilter -> VecAgg(count, min, max)
+              Kernel Engine: velox
+              Boundary: stock partial aggregate states; one tuple per segment
+Planning Time: 0.095 ms
+  (slice0)    Executor memory: 115K bytes.
+  (slice1)    Executor memory: 113K bytes avg x 3x(0) workers, 113K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 8.646 ms
+

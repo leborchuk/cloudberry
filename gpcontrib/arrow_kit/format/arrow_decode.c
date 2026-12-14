@@ -21,7 +21,7 @@
  *	  PostgreSQL values out of an Arrow batch.
  *
  * IDENTIFICATION
- *	  contrib/datalake_fdw/src/format/arrow_decode.c
+ *	  gpcontrib/arrow_kit/format/arrow_decode.c
  *
  *-------------------------------------------------------------------------
  */
@@ -41,7 +41,6 @@
 #include "varatt.h"
 
 #include "format/arrow_decode.h"
-#include "format/format_types.h"
 
 /*
  * The same shift as in arrow_builder.cpp, in the other direction: PostgreSQL
@@ -58,6 +57,7 @@
  */
 #define DL_ARROW_FORMAT_NULL		"n"
 #define DL_ARROW_FORMAT_BOOL		"b"
+#define DL_ARROW_FORMAT_INT8		"c"
 #define DL_ARROW_FORMAT_INT16		"s"
 #define DL_ARROW_FORMAT_INT32		"i"
 #define DL_ARROW_FORMAT_INT64		"l"
@@ -102,7 +102,7 @@ dl_arrow_format_in(const char *format, const char *const *accepted)
 
 DlErrCode
 dl_arrow_decode_check(const struct ArrowSchema *field, Oid atttypid,
-					  int32 atttypmod)
+					  int32 atttypmod, DlArrowTypeRefusal type_refusal)
 {
 	/*
 	 * The type's own storage first, then what it can be read from without
@@ -111,6 +111,7 @@ dl_arrow_decode_check(const struct ArrowSchema *field, Oid atttypid,
 	 * the values fit, so they are read.  Nothing narrows.
 	 */
 	static const char *const bool_formats[] = {DL_ARROW_FORMAT_BOOL, NULL};
+	static const char *const int1_formats[] = {DL_ARROW_FORMAT_INT8, NULL};
 	static const char *const int2_formats[] = {DL_ARROW_FORMAT_INT16, NULL};
 	static const char *const int4_formats[] = {DL_ARROW_FORMAT_INT32,
 		DL_ARROW_FORMAT_INT16, NULL};
@@ -146,7 +147,7 @@ dl_arrow_decode_check(const struct ArrowSchema *field, Oid atttypid,
 	 * the rule about modifiers is the one CREATE TABLE applies: a varchar(n)
 	 * column cannot exist in a lake table, so a file cannot be read as one.
 	 */
-	refusal = dl_format_type_refusal(atttypid, atttypmod);
+	refusal = type_refusal != NULL ? type_refusal(atttypid, atttypmod) : NULL;
 	if (refusal != NULL)
 	{
 		snprintf(message, sizeof(message), "a column cannot be read as %s, which %s",
@@ -185,6 +186,9 @@ dl_arrow_decode_check(const struct ArrowSchema *field, Oid atttypid,
 		case BOOLOID:
 			accepted = bool_formats;
 			break;
+		case CHAROID:
+			accepted = int1_formats;
+			break;
 		case INT2OID:
 			accepted = int2_formats;
 			break;
@@ -203,6 +207,7 @@ dl_arrow_decode_check(const struct ArrowSchema *field, Oid atttypid,
 
 		case TEXTOID:
 		case VARCHAROID:
+		case BPCHAROID:
 
 			/*
 			 * The file's strings are UTF-8.  Into a database of any other
@@ -318,6 +323,8 @@ dl_arrow_integer(const struct ArrowArray *column, const char *format,
 {
 	switch (format[0])
 	{
+		case 'c':
+			return DL_ARROW_VALUES(column, int8)[row];
 		case 's':
 			return DL_ARROW_VALUES(column, int16)[row];
 		case 'i':
@@ -373,7 +380,7 @@ dl_arrow_varlen(const struct ArrowArray *column, const char *format,
 DlErrCode
 dl_arrow_decode_value(const struct ArrowSchema *field,
 					  const struct ArrowArray *column, int64_t row,
-					  Oid atttypid, Datum *value, bool *isnull)
+					  Oid atttypid, DlArrowEpoch epoch, Datum *value, bool *isnull)
 {
 	const char *format = field->format;
 
@@ -401,6 +408,10 @@ dl_arrow_decode_value(const struct ArrowSchema *field,
 
 	switch (atttypid)
 	{
+		case CHAROID:
+			*value = CharGetDatum((char) dl_arrow_integer(column, format, row));
+			return DL_OK;
+
 		case BOOLOID:
 			{
 				/* Booleans are a bitmap of their own, not a byte per value. */
@@ -432,6 +443,7 @@ dl_arrow_decode_value(const struct ArrowSchema *field,
 
 		case TEXTOID:
 		case VARCHAROID:
+		case BPCHAROID:
 			{
 				const char *data;
 				int64		length;
@@ -478,6 +490,12 @@ dl_arrow_decode_value(const struct ArrowSchema *field,
 				int32		days = DL_ARROW_VALUES(column, int32)[row];
 				DateADT		date;
 
+				if (epoch == DL_ARROW_POSTGRES_EPOCH && DATE_NOT_FINITE(days))
+				{
+					*value = DateADTGetDatum(days);
+					return DL_OK;
+				}
+
 				/*
 				 * Shifting the epoch is a subtraction that can leave the range
 				 * of the type it lands in, so the guard has to come first: by
@@ -512,6 +530,13 @@ dl_arrow_decode_value(const struct ArrowSchema *field,
 			{
 				int64		micros = DL_ARROW_VALUES(column, int64)[row];
 				Timestamp	ts;
+
+				if (epoch == DL_ARROW_POSTGRES_EPOCH &&
+					(TIMESTAMP_IS_NOBEGIN(micros) || TIMESTAMP_IS_NOEND(micros)))
+				{
+					*value = TimestampGetDatum(micros);
+					return DL_OK;
+				}
 
 				if (micros < MIN_TIMESTAMP + DL_EPOCH_DELTA_USECS)
 					return dl_arrow_out_of_range("timestamp");

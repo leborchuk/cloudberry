@@ -22,7 +22,7 @@
  *	  channel that carries what the code alone cannot say.
  *
  * IDENTIFICATION
- *	  contrib/datalake_fdw/src/common/dl_err.c
+ *	  gpcontrib/arrow_kit/common/dl_err.c
  *
  *-------------------------------------------------------------------------
  */

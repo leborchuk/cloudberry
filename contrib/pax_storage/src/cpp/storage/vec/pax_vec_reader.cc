@@ -60,7 +60,7 @@ void PaxVecReader::Close() { reader_->Close(); }
 PaxVecReader::~PaxVecReader() {}
 
 std::shared_ptr<arrow::RecordBatch> PaxVecReader::ReadBatch(
-    PaxFragmentInterface *frag) {
+    const std::vector<int> &scan_columns, int block_num) {
   auto desc = adapter_->GetRelationTupleDesc();
   std::shared_ptr<arrow::RecordBatch> result;
   size_t flush_nums_of_rows = 0;
@@ -78,7 +78,7 @@ retry_next_group:
     }
 
     working_group_ = reader_->ReadGroup(group_index);
-    adapter_->SetDataSource(working_group_->GetAllColumns(),
+    adapter_->SetDataSource(working_group_->GetAllColumns().get(),
                             working_group_->GetRowOffset());
   }
 
@@ -87,7 +87,7 @@ retry_next_group:
     goto retry_next_group;
   }
 
-  result = adapter_->FlushVecBuffer(ctid_offset_, frag, flush_nums_of_rows);
+  result = adapter_->FlushVecBuffer(scan_columns, block_num, flush_nums_of_rows);
   ctid_offset_ += flush_nums_of_rows;
   if (!result) {
     working_group_ = nullptr;
@@ -114,7 +114,7 @@ retry_read_group:
 
     working_group_ = reader_->ReadGroup(group_index);
 
-    adapter_->SetDataSource(working_group_->GetAllColumns(),
+    adapter_->SetDataSource(working_group_->GetAllColumns().get(),
                             working_group_->GetRowOffset());
   }
 
@@ -128,9 +128,7 @@ retry_read_group:
     goto retry_read_group;
   }
 
-  adapter_->FlushVecBuffer(slot);
-
-  return true;
+  CBDB_RAISE(cbdb::CException::ExType::kExTypeLogicError);
 }
 
 bool PaxVecReader::GetTuple(TupleTableSlot *slot, size_t row_index) {

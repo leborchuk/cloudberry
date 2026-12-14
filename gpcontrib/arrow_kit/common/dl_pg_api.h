@@ -21,7 +21,7 @@
  *	  The PostgreSQL headers, safe to include from C++.
  *
  * IDENTIFICATION
- *	  contrib/datalake_fdw/src/common/dl_pg_api.h
+ *	  gpcontrib/arrow_kit/common/dl_pg_api.h
  *
  *-------------------------------------------------------------------------
  */

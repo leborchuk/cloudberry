@@ -55,9 +55,11 @@
 #include "format/arrow_builder.h"
 #include "format/arrow_decode.h"
 #include "format/format.h"
+#include "format/format_types.h"
 
 PG_FUNCTION_INFO_V1(datalake_parquet_write);
 PG_FUNCTION_INFO_V1(datalake_parquet_read);
+PG_FUNCTION_INFO_V1(datalake_parquet_vec_agg);
 PG_FUNCTION_INFO_V1(datalake_storage_write_text);
 PG_FUNCTION_INFO_V1(datalake_storage_read_text);
 PG_FUNCTION_INFO_V1(datalake_storage_list);
@@ -66,6 +68,11 @@ PG_FUNCTION_INFO_V1(datalake_storage_probe);
 PG_FUNCTION_INFO_V1(datalake_storage_register_bad);
 
 extern DlErrCode datalake_test_register_bad_storage_backend(const char *kind);
+extern void *datalake_vec_agg_open(void);
+extern void datalake_vec_agg_push(void *session, struct ArrowArray *batch,
+								  struct ArrowSchema *schema);
+extern void datalake_vec_agg_finish(void *session, Datum *values, bool *nulls);
+extern void datalake_vec_agg_close(void *session);
 
 static DlKeyValue *
 storage_kv(FunctionCallInfo fcinfo, int argno, int *nkv)
@@ -648,7 +655,8 @@ datalake_parquet_read(PG_FUNCTION_ARGS)
 			{
 				rc = dl_arrow_decode_check(schema->children[attno],
 										   TupleDescAttr(tupdesc, attno)->atttypid,
-										   TupleDescAttr(tupdesc, attno)->atttypmod);
+										   TupleDescAttr(tupdesc, attno)->atttypmod,
+										   dl_format_type_refusal);
 				if (rc != DL_OK)
 					dl_error_report(ERROR, rc, "check_column");
 			}
@@ -664,6 +672,7 @@ datalake_parquet_read(PG_FUNCTION_ARGS)
 					rc = dl_arrow_decode_value(schema->children[attno],
 											   batch->children[attno], row,
 											   TupleDescAttr(tupdesc, attno)->atttypid,
+											   DL_ARROW_UNIX_EPOCH,
 											   &values[attno], &nulls[attno]);
 					if (rc != DL_OK)
 						dl_error_report(ERROR, rc, "decode_value");
@@ -708,6 +717,99 @@ datalake_parquet_read(PG_FUNCTION_ARGS)
 	}
 
 	return (Datum) 0;
+}
+
+Datum
+datalake_parquet_vec_agg(PG_FUNCTION_ARGS)
+{
+	char	   *path;
+	TupleDesc	tupdesc;
+	const FormatRoutine *routine;
+	FormatReader *volatile open_reader = NULL;
+	FormatReader *reader = NULL;
+	struct ArrowArray *batch = palloc0(sizeof(struct ArrowArray));
+	struct ArrowSchema *schema = palloc0(sizeof(struct ArrowSchema));
+	Fragment	fragment = {0};
+	ProjectionSet projection = {0};
+	int32		field_id;
+	DatalakeFileSystem volatile open_fs = NULL;
+	char	   *relative;
+	void	   *volatile session = NULL;
+	Datum		values[5] = {0};
+	bool		nulls[5] = {true, true, true, true, true};
+	HeapTuple	result;
+	DlErrCode	rc;
+
+	check_nargs(fcinfo, 2);
+	if (PG_ARGISNULL(0) || PG_ARGISNULL(1))
+		ereport(ERROR,
+				(errcode(ERRCODE_NULL_VALUE_NOT_ALLOWED),
+				 errmsg("path and field_id are required")));
+	if (get_call_result_type(fcinfo, NULL, &tupdesc) != TYPEFUNC_COMPOSITE)
+		ereport(ERROR,
+				(errcode(ERRCODE_FEATURE_NOT_SUPPORTED),
+				 errmsg("vector Parquet aggregate requires a record definition")));
+	tupdesc = BlessTupleDesc(tupdesc);
+	path = text_to_cstring(PG_GETARG_TEXT_PP(0));
+	field_id = PG_GETARG_INT32(1);
+	routine = parquet_routine();
+	projection.field_ids = &field_id;
+	projection.nfields = 1;
+	session = datalake_vec_agg_open();
+
+	PG_TRY();
+	{
+		open_fs = storage_open_volume(path, NULL, true, &relative);
+		fragment.fs = (DatalakeFileSystem) open_fs;
+		fragment.path = relative;
+		rc = routine->open_reader(&fragment, &projection, NULL, &reader);
+		if (rc != DL_OK)
+			dl_error_report(ERROR, rc, "open_reader");
+		open_reader = reader;
+
+		for (;;)
+		{
+			bool eof;
+
+			CHECK_FOR_INTERRUPTS();
+			rc = reader->ops->next_batch(reader, batch, schema, &eof);
+			if (rc != DL_OK)
+				dl_error_report(ERROR, rc, "next_batch");
+			if (eof)
+				break;
+			datalake_vec_agg_push(session, batch, schema);
+			batch->release(batch);
+			schema->release(schema);
+		}
+		reader->ops->close(&reader);
+		open_reader = NULL;
+		datalake_vec_agg_finish(session, values, nulls);
+	}
+	PG_CATCH();
+	{
+		FormatReader *failed = open_reader;
+		DatalakeFileSystem fs = (DatalakeFileSystem) open_fs;
+
+		if (batch->release != NULL)
+			batch->release(batch);
+		if (schema->release != NULL)
+			schema->release(schema);
+		if (failed != NULL)
+			failed->ops->close(&failed);
+		if (session != NULL)
+			datalake_vec_agg_close(session);
+		datalake_fs_close(&fs);
+		PG_RE_THROW();
+	}
+	PG_END_TRY();
+
+	datalake_vec_agg_close(session);
+	{
+		DatalakeFileSystem fs = (DatalakeFileSystem) open_fs;
+		datalake_fs_close(&fs);
+	}
+	result = heap_form_tuple(tupdesc, values, nulls);
+	PG_RETURN_DATUM(HeapTupleGetDatum(result));
 }
 
 /*
