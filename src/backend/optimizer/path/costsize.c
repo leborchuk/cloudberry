@@ -98,6 +98,7 @@
 #include "parser/parse_expr.h"
 #include "parser/parsetree.h"
 #include "utils/lsyscache.h"
+#include "utils/rel.h"
 #include "utils/selfuncs.h"
 #include "utils/spccache.h"
 #include "utils/tuplesort.h"
@@ -621,6 +622,8 @@ cost_index(IndexPath *path, PlannerInfo *root, double loop_count,
 	RelOptInfo *baserel_orig = index_orig->rel;
 	ADJUST_BASESCAN(baserel_orig, baserel, path->path.param_info, param_info);
 	bool		indexonly = (path->path.pathtype == T_IndexOnlyScan);
+	if (indexonly && AMHandlerIsPAX(baserel_orig->amhandler))
+		baserel->allvisfrac = 1;
 	amcostestimate_function amcostestimate;
 	List	   *qpquals;
 	Cost		startup_cost = 0;

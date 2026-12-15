@@ -41,17 +41,16 @@ namespace pax {
 // offset of the row data from scratch every time.
 //
 // column is not owned
-inline static std::pair<Datum, bool> GetColumnDatum(PaxColumn *column,
-                                                    size_t row_index,
-                                                    uint32 *null_counts) {
+inline static std::pair<Datum, bool> GetColumnDatum(
+    PaxColumn *column, const Bitmap8 *null_bitmap, size_t row_index,
+    uint32 *null_counts) {
   Assert(column);
   Assert(row_index < column->GetRows());
   Datum rc;
 
-  if (column->HasNull()) {
-    const auto &bm = column->GetBitmap();
-    Assert(bm);
-    if (!bm->Test(row_index)) {
+  if (null_bitmap) {
+    Assert(null_bitmap);
+    if (!null_bitmap->Test(row_index)) {
       *null_counts += 1;
       return {0, true};
     }
@@ -92,10 +91,90 @@ const std::unique_ptr<PaxColumns> &OrcGroup::GetAllColumns() const {
   return pax_columns_;
 }
 
+template <typename T>
+static const void *BindFixedBuffer(PaxColumn *column) {
+  if (column == nullptr || column->GetTypeLength() != sizeof(T)) return nullptr;
+  auto typed = dynamic_cast<PaxCommColumn<T> *>(column);
+  if (typed == nullptr) return nullptr;
+  auto [buffer, bytes] = typed->GetBuffer();
+  if (bytes != column->GetNonNullRows() * sizeof(T)) return nullptr;
+  return buffer;
+}
+
+void OrcGroup::EnsureReadList(TupleTableSlot *slot) {
+  if (read_list_desc_ == slot->tts_tupleDescriptor) return;
+  read_list_desc_ = slot->tts_tupleDescriptor;
+  read_columns_.clear();
+
+  auto natts = slot->tts_tupleDescriptor->natts;
+  auto column_nums = pax_columns_->GetColumns();
+  if (proj_col_index_ && !proj_col_index_->empty()) {
+    read_columns_.reserve(proj_col_index_->size());
+    for (auto raw_index : *proj_col_index_) {
+      size_t index = static_cast<size_t>(raw_index);
+      if (index >= column_nums) {
+        read_columns_.push_back(
+            {ReadColumn::Action::kMissing, index, nullptr, nullptr, nullptr,
+             ReadColumn::FixedType::kNone, nullptr});
+      } else if (slot->tts_tupleDescriptor->attrs[index].attisdropped) {
+        read_columns_.push_back(
+            {ReadColumn::Action::kDropped, index, nullptr, nullptr, nullptr,
+             ReadColumn::FixedType::kNone, nullptr});
+      } else {
+        auto column = (*pax_columns_)[index].get();
+        auto type = slot->tts_tupleDescriptor->attrs[index].atttypid;
+        const void *fixed_buffer = nullptr;
+        auto fixed_type = ReadColumn::FixedType::kNone;
+        if (!column->HasNull() && type == INT2OID) {
+          fixed_buffer = BindFixedBuffer<int16>(column);
+          if (fixed_buffer) fixed_type = ReadColumn::FixedType::kInt16;
+        } else if (!column->HasNull() && type == INT4OID) {
+          fixed_buffer = BindFixedBuffer<int32>(column);
+          if (fixed_buffer) fixed_type = ReadColumn::FixedType::kInt32;
+        }
+        read_columns_.push_back(
+            {ReadColumn::Action::kRead, index, column,
+             column->HasNull() ? column->GetBitmap().get() : nullptr,
+             &current_nulls_[index], fixed_type, fixed_buffer});
+      }
+    }
+  } else {
+    read_columns_.reserve(natts);
+    for (size_t index = 0; index < static_cast<size_t>(natts); index++) {
+      if (index >= column_nums) {
+        read_columns_.push_back(
+            {ReadColumn::Action::kMissing, index, nullptr, nullptr, nullptr,
+             ReadColumn::FixedType::kNone, nullptr});
+        break;
+      } else if (!(*pax_columns_)[index]) {
+        continue;
+      } else if (slot->tts_tupleDescriptor->attrs[index].attisdropped) {
+        read_columns_.push_back(
+            {ReadColumn::Action::kDropped, index, nullptr, nullptr, nullptr,
+             ReadColumn::FixedType::kNone, nullptr});
+      } else {
+        auto column = (*pax_columns_)[index].get();
+        auto type = slot->tts_tupleDescriptor->attrs[index].atttypid;
+        const void *fixed_buffer = nullptr;
+        auto fixed_type = ReadColumn::FixedType::kNone;
+        if (!column->HasNull() && type == INT2OID) {
+          fixed_buffer = BindFixedBuffer<int16>(column);
+          if (fixed_buffer) fixed_type = ReadColumn::FixedType::kInt16;
+        } else if (!column->HasNull() && type == INT4OID) {
+          fixed_buffer = BindFixedBuffer<int32>(column);
+          if (fixed_buffer) fixed_type = ReadColumn::FixedType::kInt32;
+        }
+        read_columns_.push_back(
+            {ReadColumn::Action::kRead, index, column,
+             column->HasNull() ? column->GetBitmap().get() : nullptr,
+             &current_nulls_[index], fixed_type, fixed_buffer});
+      }
+    }
+  }
+}
+
 std::pair<bool, size_t> OrcGroup::ReadTuple(TupleTableSlot *slot) {
-  int index = 0;
   int natts = 0;
-  int column_nums = 0;
 
   Assert(pax_columns_);
 
@@ -109,20 +188,16 @@ std::pair<bool, size_t> OrcGroup::ReadTuple(TupleTableSlot *slot) {
   }
 
   natts = slot->tts_tupleDescriptor->natts;
-  column_nums = pax_columns.GetColumns();
 
   if (micro_partition_visibility_bitmap_) {
     // skip invisible rows in micro partition
-    while (micro_partition_visibility_bitmap_->Test(row_offset_ +
+    while (current_row_index_ < pax_columns.GetRows() &&
+           micro_partition_visibility_bitmap_->Test(row_offset_ +
                                                     current_row_index_)) {
-      for (index = 0; index < column_nums; index++) {
+      auto column_nums = pax_columns.GetColumns();
+      for (size_t index = 0; index < column_nums; index++) {
         auto column = pax_columns[index].get();
-
-        if (!column) {
-          continue;
-        }
-
-        if (column->HasNull()) {
+        if (column && column->HasNull()) {
           const auto &bm = column->GetBitmap();
           Assert(bm);
           if (!bm->Test(current_row_index_)) {
@@ -138,61 +213,63 @@ std::pair<bool, size_t> OrcGroup::ReadTuple(TupleTableSlot *slot) {
     }
   }
 
-  // proj_col_index_ is not empty
-  if (proj_col_index_ && !proj_col_index_->empty()) {
-    for (size_t i = 0; i < proj_col_index_->size(); i++) {
-      // filter with projection
-      index = (*proj_col_index_)[i];
-
-      // handle PAX columns number inconsistent with pg catalog natts in case
-      // data not been inserted yet or read pax file conserved before last add
-      // column DDL is done, for these cases it is normal that pg catalog schema
-      // is not match with that in PAX file.
-      if (index >= column_nums) {
-        cbdb::SlotGetMissingAttrs(slot, index, index + 1);
-        continue;
+  EnsureReadList(slot);
+  if (read_columns_.size() == 1) {
+    const auto &read_column = read_columns_.front();
+    if (read_column.action == ReadColumn::Action::kRead &&
+        read_column.fixed_type != ReadColumn::FixedType::kNone) {
+      Assert(!read_column.null_bitmap);
+      if (read_column.fixed_type == ReadColumn::FixedType::kInt16) {
+        slot->tts_values[read_column.index] = Int16GetDatum(
+            static_cast<const int16 *>(read_column.fixed_buffer)[current_row_index_]);
+      } else {
+        slot->tts_values[read_column.index] = Int32GetDatum(
+            static_cast<const int32 *>(read_column.fixed_buffer)[current_row_index_]);
       }
-
-      // In case column is droped, then set its value as null without reading
-      // data tuples.
-      if (unlikely(slot->tts_tupleDescriptor->attrs[index].attisdropped)) {
-        slot->tts_isnull[index] = true;
-        continue;
-      }
-
-      auto column = pax_columns[index].get();
-      Assert(column);
-
-      std::tie(slot->tts_values[index], slot->tts_isnull[index]) =
-          GetColumnDatum(column, current_row_index_, &(current_nulls_[index]));
+      slot->tts_isnull[read_column.index] = false;
+      return {true, current_row_index_++};
     }
-  } else {
-    for (index = 0; index < column_nums; index++) {
-      // Still need filter with old projection
-      // If current proj_col_index_ no build or empty
-      // It means current tuple only need return CTID
-      if (!pax_columns[index]) {
-        continue;
-      }
+  }
 
-      // In case column is droped, then set its value as null without reading
-      // data tuples.
-      if (unlikely(slot->tts_tupleDescriptor->attrs[index].attisdropped)) {
-        slot->tts_isnull[index] = true;
-        continue;
-      }
-
-      auto column = pax_columns[index].get();
-      std::tie(slot->tts_values[index], slot->tts_isnull[index]) =
-          GetColumnDatum(column, current_row_index_, &(current_nulls_[index]));
+  const bool has_projection = proj_col_index_ && !proj_col_index_->empty();
+  for (const auto &read_column : read_columns_) {
+    if (read_column.null_bitmap) continue;
+    switch (read_column.action) {
+      case ReadColumn::Action::kMissing:
+        cbdb::SlotGetMissingAttrs(
+            slot, read_column.index,
+            has_projection ? read_column.index + 1 : natts);
+        break;
+      case ReadColumn::Action::kDropped:
+        slot->tts_isnull[read_column.index] = true;
+        break;
+      case ReadColumn::Action::kRead:
+        Assert(read_column.column);
+        std::tie(slot->tts_values[read_column.index],
+                 slot->tts_isnull[read_column.index]) =
+            GetColumnDatum(read_column.column, nullptr, current_row_index_,
+                           read_column.null_counts);
+        break;
     }
-
-    for (index = column_nums; index < natts; index++) {
-      // handle PAX columns number inconsistent with pg catalog natts in case
-      // data not been inserted yet or read pax file conserved before last add
-      // column DDL is done, for these cases it is normal that pg catalog schema
-      // is not match with that in PAX file.
-      cbdb::SlotGetMissingAttrs(slot, index, natts);
+  }
+  for (const auto &read_column : read_columns_) {
+    if (!read_column.null_bitmap) continue;
+    switch (read_column.action) {
+      case ReadColumn::Action::kMissing:
+        cbdb::SlotGetMissingAttrs(
+            slot, read_column.index,
+            has_projection ? read_column.index + 1 : natts);
+        break;
+      case ReadColumn::Action::kDropped:
+        slot->tts_isnull[read_column.index] = true;
+        break;
+      case ReadColumn::Action::kRead:
+        Assert(read_column.column);
+        std::tie(slot->tts_values[read_column.index],
+                 slot->tts_isnull[read_column.index]) =
+            GetColumnDatum(read_column.column, read_column.null_bitmap,
+                           current_row_index_, read_column.null_counts);
+        break;
     }
   }
   return {true, current_row_index_++};
@@ -248,7 +325,8 @@ bool OrcGroup::GetTuple(TupleTableSlot *slot, size_t row_index) {
 
     // different with `ReadTuple`
     std::tie(slot->tts_values[index], slot->tts_isnull[index]) =
-        GetColumnDatum(column, row_index, &null_counts);
+        GetColumnDatum(column, column->GetBitmap().get(), row_index,
+                       &null_counts);
   }
 
   return true;

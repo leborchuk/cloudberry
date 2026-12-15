@@ -43,9 +43,6 @@
 #include "storage/pax_buffer.h"
 #include "storage/pax_defined.h"
 #include "storage/filter/pax_sparse_filter.h"
-#ifdef VEC_BUILD
-#include "utils/am_vec.h"
-#endif
 
 
 namespace pax {
@@ -261,6 +258,7 @@ TableScanDesc PaxScanDesc::BeginScan(Relation relation, Snapshot snapshot,
     reader_options.is_vec = true;
     reader_options.tuple_desc = cbdb::RelationGetTupleDesc(relation);
     reader_options.vec_build_ctid = build_bitmap;
+    desc->vec_build_ctid_ = build_bitmap;
   }
 #endif  // VEC_BUILD
 
@@ -415,6 +413,15 @@ bool PaxScanDesc::GetNextSlot(TupleTableSlot *slot) {
   MemoryContextSwitchTo(old_ctx);
   return ok;
 }
+
+#ifdef VEC_BUILD
+std::shared_ptr<arrow::RecordBatch> PaxScanDesc::ReadBatch() {
+  MemoryContext old_ctx = MemoryContextSwitchTo(memory_context_);
+  auto result = reader_->ReadBatch(GetColumnProjectionIndex());
+  MemoryContextSwitchTo(old_ctx);
+  return result;
+}
+#endif
 
 bool PaxScanDesc::ScanAnalyzeNextBlock(BlockNumber blockno,
                                        BufferAccessStrategy /*bstrategy*/) {

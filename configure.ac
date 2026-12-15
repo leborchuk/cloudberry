@@ -1084,6 +1084,24 @@ fi
 AC_SUBST(enable_pax)
 
 #
+# Vectorized execution support
+#
+PGAC_ARG_BOOL(enable, vec-exec, no,
+              [build the vectorized PAX executor (requires Apache Arrow)])
+if test "$enable_vec_exec" = yes; then
+  if test "$enable_pax" != yes; then
+    AC_MSG_ERROR([vectorized execution requires --enable-pax])
+  fi
+  PKG_CHECK_MODULES([ARROW], [arrow], [
+    AC_DEFINE([USE_VECTORIZATION], [1], [Define to build the vectorized PAX executor])
+  ], [
+    AC_MSG_ERROR([Apache Arrow C++ is required for --enable-vec-exec])
+  ])
+fi
+AC_MSG_RESULT([checking whether to build with vectorized execution ... $enable_vec_exec])
+AC_SUBST(enable_vec_exec)
+
+#
 # datalake_fdw support
 #
 # Off by default like the other storage integrations.  The module builds with

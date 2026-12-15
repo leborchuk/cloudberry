@@ -36,7 +36,8 @@ endif
 endif
 
 PG_CXXFLAGS = -fvisibility=hidden -fvisibility-inlines-hidden $(DL_CXX_STD)
-PG_CPPFLAGS = -I$(srcdir)/../src $(ARROW_CPPFLAGS)
+DL_ARROW_KIT_DIR = $(abspath $(srcdir)/../../../gpcontrib/arrow_kit)
+PG_CPPFLAGS = -I$(srcdir)/../src -I$(DL_ARROW_KIT_DIR) -I$(DL_ARROW_KIT_DIR)/common $(ARROW_CPPFLAGS)
 
 # Shared libraries are linked with $(CC), so a module containing C++
 # translation units pulls in the C++ runtime itself.

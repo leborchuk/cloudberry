@@ -98,6 +98,17 @@ FROM ((TABLE dlparq_src EXCEPT ALL TABLE dlparq_roundtrip)
 	  UNION ALL
 	  (TABLE dlparq_roundtrip EXCEPT ALL TABLE dlparq_src)) d;
 
+-- The native vector engine reads the same Parquet C batches.  The stock final
+-- functions deserialize its int8 avg/sum states before returning these values.
+SELECT count(c_int8), avg(c_int8), sum(c_int8), min(c_int8), max(c_int8)
+FROM dlparq_src;
+SELECT * FROM datalake_parquet_vec_agg(:'roundtrip_file', 4)
+	AS t(count bigint, avg numeric, sum numeric, min bigint, max bigint);
+SELECT * FROM datalake_parquet_vec_agg(:'roundtrip_file', 99)
+	AS t(count bigint, avg numeric, sum numeric, min bigint, max bigint);
+SELECT * FROM datalake_parquet_vec_agg(:'roundtrip_file', 3)
+	AS t(count bigint, avg numeric, sum numeric, min bigint, max bigint);
+
 -- The bytes as well as the values: a string that came back re-encoded would
 -- still compare equal.
 SELECT octet_length(c_text) AS text_bytes,

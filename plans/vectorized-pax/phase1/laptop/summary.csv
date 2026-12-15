@@ -1,0 +1,13 @@
+planner,vec_mode,dataset,query,case,n,median_ms,min_ms,max_ms
+off,off,lineitem-sf10,q0,lineitem_sf10_pax,6,1003.8005,988.9,1094.879
+off,on,lineitem-sf10,q0,lineitem_sf10_pax,6,61.7915,60.534,64.261
+off,off,hits,q0,hits_pax,6,30.1425,21.46,31.877
+off,on,hits,q0,hits_pax,6,2.675,2.136,3.58
+off,off,hits,q1,hits_pax,6,25.25,19.906,28.498
+off,on,hits,q1,hits_pax,6,21.7755,16.488,29.506
+on,off,lineitem-sf10,q0,lineitem_sf10_pax,6,1012.5635,967.339,1030.536
+on,on,lineitem-sf10,q0,lineitem_sf10_pax,6,63.357,61.168,66.828
+on,off,hits,q0,hits_pax,6,33.063500000000005,26.393,35.956
+on,on,hits,q0,hits_pax,6,6.7829999999999995,3.902,7.55
+on,off,hits,q1,hits_pax,6,29.1295,26.149,35.051
+on,on,hits,q1,hits_pax,6,33.675,26.592,42.916

@@ -1,0 +1,3 @@
+dataset,planner,vec_mode,previous_median_ms,current_median_ms,current_min_ms,current_max_ms
+hits,off,off,30.142,29.334,20.455,29.909
+lineitem-sf10,off,off,1003.801,1010.245,988.203,1025.625

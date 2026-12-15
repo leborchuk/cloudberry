@@ -936,6 +936,9 @@
 #undef USE_UNNAMED_POSIX_SEMAPHORES
 
 /* Define to select Win32-style semaphores. */
+/* Define to build the vectorized PAX executor */
+#undef USE_VECTORIZATION
+
 #undef USE_WIN32_SEMAPHORES
 
 /* Define to select Win32-style shared memory. */

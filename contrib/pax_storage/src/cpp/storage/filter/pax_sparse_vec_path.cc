@@ -133,7 +133,7 @@ static ArrayType *InitializeArray(
       break;
     }
     case NUMERICOID: {
-      Assert(typid == arrow::Type::NUMERIC128);
+      Assert(typid == arrow::Type::DECIMAL128);
       auto p = reinterpret_cast<const int64_t *>(data);
       for (int i = 0, k = 0; i < len; i++, k += 2) {
         if (nulls[i]) continue;
@@ -279,8 +279,8 @@ static std::pair<Datum, bool> ArrowScalarToDatum(
       auto v = ToScalarValue<arrow::Date32Scalar>(scalar);
       return {Int32GetDatum(v), true};
     }
-    case arrow::Type::NUMERIC128: {
-      auto const v = ToScalarValue<arrow::Numeric128Scalar>(scalar);
+    case arrow::Type::DECIMAL128: {
+      auto const v = ToScalarValue<arrow::Decimal128Scalar>(scalar);
       auto high = static_cast<int64>(v.high_bits());
       auto low = static_cast<int64>(v.low_bits());
       auto datum = vec_short_numeric_to_datum(&low, &high);

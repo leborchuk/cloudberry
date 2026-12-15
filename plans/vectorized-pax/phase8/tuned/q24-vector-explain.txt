@@ -1,0 +1,46 @@
+SET
+SET
+SET
+SET
+SET
+                                                       QUERY PLAN                                                        
+-------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=159.052..159.055 rows=10 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=159.050..159.052 rows=10 loops=1)
+         Merge Key: eventtime
+         ->  Limit (actual time=158.277..158.281 rows=10 loops=1)
+               ->  Sort (actual time=158.276..158.277 rows=10 loops=1)
+                     Sort Key: eventtime
+                     Sort Method:  quicksort  Memory: 106kB
+                     ->  Custom Scan (Vectorized Region) on hits_pax_tuned (actual time=80.967..158.217 rows=10 loops=1)
+                           Operators: VecScan(pax) -> VecFilter -> VecTopK
+                           Boundary: CTID late materialization; stock Sort/Limit above
+ Planning Time: 0.991 ms
+   (slice0)    Executor memory: 270K bytes.
+   (slice1)    Executor memory: 187K bytes avg x 3x(0) workers, 187K bytes max (seg0).  Work_mem: 12K bytes max.
+ Memory used:  128000kB
+ Optimizer: Postgres query optimizer
+ Execution Time: 161.197 ms
+(16 rows)
+
+SET
+                                                       QUERY PLAN                                                        
+-------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=142.506..142.509 rows=10 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=142.505..142.507 rows=10 loops=1)
+         Merge Key: eventtime
+         ->  Limit (actual time=141.971..141.974 rows=10 loops=1)
+               ->  Sort (actual time=141.970..141.972 rows=10 loops=1)
+                     Sort Key: eventtime
+                     Sort Method:  quicksort  Memory: 106kB
+                     ->  Custom Scan (Vectorized Region) on hits_pax_tuned (actual time=65.669..141.937 rows=10 loops=1)
+                           Operators: VecScan(pax) -> VecFilter -> VecTopK
+                           Boundary: CTID late materialization; stock Sort/Limit above
+ Planning Time: 14.860 ms
+   (slice0)    Executor memory: 276K bytes.
+   (slice1)    Executor memory: 187K bytes avg x 3x(0) workers, 187K bytes max (seg0).  Work_mem: 12K bytes max.
+ Memory used:  128000kB
+ Optimizer: GPORCA
+ Execution Time: 144.862 ms
+(16 rows)
+

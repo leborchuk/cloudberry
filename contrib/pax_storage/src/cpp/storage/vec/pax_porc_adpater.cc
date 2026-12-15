@@ -134,8 +134,7 @@ static void CopyNonFixedBuffer(PaxColumn *column,
                                size_t range_lens, size_t data_index_begin,
                                size_t data_range_lens,
                                DataBuffer<int32> *offset_buffer,
-                               DataBuffer<char> *out_data_buffer,
-                               bool is_bpchar) {
+                               DataBuffer<char> *out_data_buffer) {
   size_t dst_offset = out_data_buffer->Used();
   char *buffer = nullptr;
   size_t buffer_len = 0;
@@ -188,11 +187,6 @@ static void CopyNonFixedBuffer(PaxColumn *column,
         dst_offset += decompress_size;
       } else {
         VarlenaToRawBuffer(buffer, buffer_len, &read_data, &read_len);
-
-        // In vec, bpchar not allow store empty char after the actual characters
-        if (is_bpchar) {
-          read_len = bpchartruelen(read_data, read_len);
-        }
 
         out_data_buffer->Write(read_data, read_len);
         out_data_buffer->Brush(read_len);
@@ -264,7 +258,7 @@ static void CopyDecimalBuffer(PaxColumn *column,
       // it has been detoasted in OrcWriter::PrepareWriteTuple, except numeric
       // type with short header should be detoasted to 4B header
       if (unlikely(VARATT_IS_SHORT(vl))) {
-        numeric = VarlenaShortTo4B(vl);
+        numeric = reinterpret_cast<Numeric>(VarlenaShortTo4B(vl));
         should_free = true;
       } else {  // direct cast
         numeric = (Numeric)(buffer);
@@ -574,8 +568,7 @@ std::pair<size_t, size_t> VecAdapter::AppendPorcFormat(PaxColumns *columns,
         CopyNonFixedBuffer(column, micro_partition_visibility_bitmap_,
                            range_begin + group_base_offset_, range_begin,
                            range_lens, data_index_begin, num_of_not_nulls,
-                           offset_buffer, vec_buffer,
-                           column_type == PaxColumnTypeInMem::kTypeBpChar);
+                           offset_buffer, vec_buffer);
 
         break;
       }

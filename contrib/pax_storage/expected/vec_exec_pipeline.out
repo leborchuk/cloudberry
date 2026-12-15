@@ -1,0 +1,1406 @@
+SET client_min_messages = WARNING;
+SET timezone = 'UTC';
+CREATE TABLE pax_test.vec_pipeline (
+  id int4,
+  small_value int2,
+  large_value int8,
+  ratio4 float4,
+  ratio8 float8,
+  day date,
+  ts timestamp,
+  key_text text COLLATE "C",
+  group_value int4,
+  added_null int8
+) USING pax DISTRIBUTED BY (id);
+SET pax.max_tuples_per_group = 64;
+INSERT INTO pax_test.vec_pipeline
+SELECT i,
+       CASE WHEN i % 11 = 0 THEN NULL ELSE (i % 200 - 100)::int2 END,
+       CASE WHEN i % 7 = 0 THEN NULL ELSE i::int8 * 1000000000 END,
+       CASE WHEN i % 13 = 0 THEN NULL ELSE (i % 17)::float4 / 3 END,
+       CASE WHEN i % 5 = 0 THEN NULL ELSE (i % 19)::float8 / 4 END,
+       CASE WHEN i % 3 = 0 THEN NULL ELSE date '1999-12-31' + i % 100 END,
+       CASE WHEN i % 4 = 0 THEN NULL ELSE timestamp '2000-01-01' + i * interval '1 second' END,
+       CASE WHEN i % 17 = 0 THEN NULL ELSE 'key-' || (i % 23) END,
+       CASE WHEN i % 19 = 0 THEN NULL ELSE i % 1000 END,
+       NULL
+FROM generate_series(1, 3000) i;
+SET vec_exec.mode = on;
+SET optimizer = off;
+EXPLAIN (COSTS OFF)
+SELECT count(*), count(small_value), avg(small_value), sum(small_value),
+       avg(large_value), sum(large_value), min(day), max(ts)
+FROM pax_test.vec_pipeline;
+                                         QUERY PLAN                                          
+---------------------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Custom Scan (Vectorized Region) on vec_pipeline
+               Operators: VecScan(pax) -> VecAgg(count, count, avg, sum, avg, sum, min, max)
+               Boundary: stock partial aggregate states; one tuple per segment
+ Optimizer: Postgres query optimizer
+(6 rows)
+
+SELECT count(*), count(small_value), sum(small_value), min(small_value),
+       max(small_value), avg(large_value), sum(large_value), min(day), max(day),
+       min(ts), max(ts)
+FROM pax_test.vec_pipeline;
+ count | count |  sum  | min  | max |        avg         |       sum        |    min     |    max     |           min            |           max            
+-------+-------+-------+------+-----+--------------------+------------------+------------+------------+--------------------------+--------------------------
+  3000 |  2728 | -1508 | -100 |  99 | 1500333592534.9922 | 3858858000000000 | 12-31-1999 | 04-08-2000 | Sat Jan 01 00:00:01 2000 | Sat Jan 01 00:49:59 2000
+(1 row)
+
+SELECT count(ratio4), avg(ratio4), round(sum(ratio4)::numeric, 2),
+       min(ratio4), max(ratio4), avg(ratio8), round(sum(ratio8)::numeric, 2),
+       min(ratio8), max(ratio8)
+FROM pax_test.vec_pipeline;
+ count |        avg        |  round  | min |    max    |    avg    |  round  | min | max 
+-------+-------------------+---------+-----+-----------+-----------+---------+-----+-----
+  2770 | 2.662936232569846 | 7376.33 |   0 | 5.3333335 | 2.2496875 | 5399.25 |   0 | 4.5
+(1 row)
+
+SELECT count(*), count(added_null), avg(added_null), sum(added_null),
+       min(added_null), max(added_null)
+FROM pax_test.vec_pipeline;
+ count | count | avg | sum | min | max 
+-------+-------+-----+-----+-----+-----
+  3000 |     0 |     |     |     |    
+(1 row)
+
+EXPLAIN (COSTS OFF)
+SELECT count(*), avg(id), sum(large_value)
+FROM pax_test.vec_pipeline
+WHERE id <> 10 AND small_value IN (-5, 0, 5, NULL);
+                                  QUERY PLAN                                   
+-------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Custom Scan (Vectorized Region) on vec_pipeline
+               Operators: VecScan(pax) -> VecFilter -> VecAgg(count, avg, sum)
+               Boundary: stock partial aggregate states; one tuple per segment
+ Optimizer: Postgres query optimizer
+(6 rows)
+
+SELECT count(*), avg(id), sum(large_value)
+FROM pax_test.vec_pipeline
+WHERE id <> 10 AND small_value IN (-5, 0, 5, NULL);
+ count |          avg          |      sum       
+-------+-----------------------+----------------
+    41 | 1500.1219512195121951 | 52895000000000
+(1 row)
+
+SELECT count(*) FROM pax_test.vec_pipeline
+WHERE key_text LIKE '%key-2%';
+ count 
+-------
+   489
+(1 row)
+
+SELECT count(*) FROM pax_test.vec_pipeline
+WHERE day >= date '2000-01-31' OR (day IS NULL AND id < 10);
+ count 
+-------
+  1383
+(1 row)
+
+SELECT count(*) FROM pax_test.vec_pipeline
+WHERE NOT (id < 10 OR id >= 2900);
+ count 
+-------
+  2890
+(1 row)
+
+SELECT count(*) FROM pax_test.vec_pipeline
+WHERE id % 10 = 0;
+ count 
+-------
+   300
+(1 row)
+
+EXPLAIN (COSTS OFF)
+SELECT key_text, group_value, count(*), avg(id), sum(large_value),
+       min(day), max(ts)
+FROM pax_test.vec_pipeline
+WHERE id >= 10
+GROUP BY key_text, group_value;
+                            QUERY PLAN                             
+-------------------------------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)
+   ->  HashAggregate
+         Group Key: key_text, group_value
+         ->  Redistribute Motion 3:3  (slice2; segments: 3)
+               Hash Key: key_text, group_value
+               ->  Custom Scan (Vectorized Region) on vec_pipeline
+                     Operators: VecScan(pax) -> VecFilter
+                     Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(9 rows)
+
+SET work_mem = 64;
+CREATE TEMP TABLE vec_pipeline_group_stock AS
+SELECT key_text, group_value, count(*) AS c, avg(id) AS a,
+       sum(large_value) AS s, min(day) AS mn, max(ts) AS mx
+FROM pax_test.vec_pipeline GROUP BY key_text, group_value;
+SET vec_exec.mode = off;
+CREATE TEMP TABLE vec_pipeline_group_row AS
+SELECT key_text, group_value, count(*) AS c, avg(id) AS a,
+       sum(large_value) AS s, min(day) AS mn, max(ts) AS mx
+FROM pax_test.vec_pipeline GROUP BY key_text, group_value;
+SET vec_exec.mode = on;
+SELECT count(*) FROM (
+  SELECT * FROM vec_pipeline_group_stock EXCEPT ALL
+  SELECT * FROM vec_pipeline_group_row
+) difference;
+ count 
+-------
+     0
+(1 row)
+
+SELECT count(*) FROM (
+  SELECT * FROM vec_pipeline_group_row EXCEPT ALL
+  SELECT * FROM vec_pipeline_group_stock
+) difference;
+ count 
+-------
+     0
+(1 row)
+
+RESET work_mem;
+EXPLAIN (COSTS OFF)
+SELECT count(DISTINCT id) FROM pax_test.vec_pipeline;
+                                  QUERY PLAN                                   
+-------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Custom Scan (Vectorized Region) on vec_pipeline
+               Operators: VecScan(pax) -> VecAgg(count)
+               Boundary: stock partial aggregate states; one tuple per segment
+ Optimizer: Postgres query optimizer
+(6 rows)
+
+SELECT count(DISTINCT id) FROM pax_test.vec_pipeline;
+ count 
+-------
+  3000
+(1 row)
+
+EXPLAIN (COSTS OFF)
+SELECT count(DISTINCT key_text) FROM pax_test.vec_pipeline;
+                                  QUERY PLAN                                   
+-------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Partial Aggregate
+               ->  HashAggregate
+                     Group Key: key_text
+                     ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                           Hash Key: key_text
+                           ->  Custom Scan (Vectorized Region) on vec_pipeline
+                                 Operators: VecScan(pax) -> VecDistinct
+                                 Boundary: segment-local distinct keys
+ Optimizer: Postgres query optimizer
+(11 rows)
+
+SELECT count(DISTINCT key_text) FROM pax_test.vec_pipeline;
+ count 
+-------
+    23
+(1 row)
+
+EXPLAIN (COSTS OFF)
+SELECT count(DISTINCT id), count(DISTINCT small_value),
+       count(DISTINCT key_text), count(DISTINCT added_null)
+FROM pax_test.vec_pipeline;
+                                         QUERY PLAN                                          
+---------------------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Partial Aggregate
+               ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                     Hash Key: id, small_value, key_text, added_null, (AggExprId)
+                     ->  Streaming HashAggregate
+                           Group Key: AggExprId, id, small_value, key_text, added_null
+                           ->  TupleSplit
+                                 Split by Col: (id), (small_value), (key_text), (added_null)
+                                 ->  Custom Scan (Vectorized Region) on vec_pipeline
+                                       Operators: VecScan(pax)
+                                       Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(13 rows)
+
+SELECT count(DISTINCT id), count(DISTINCT small_value),
+       count(DISTINCT key_text), count(DISTINCT added_null)
+FROM pax_test.vec_pipeline;
+ count | count | count | count 
+-------+-------+-------+-------
+  3000 |   200 |    23 |     0
+(1 row)
+
+EXPLAIN (COSTS OFF)
+SELECT count(DISTINCT large_value), count(DISTINCT ratio4),
+       count(DISTINCT ratio8), count(DISTINCT day), count(DISTINCT ts)
+FROM pax_test.vec_pipeline;
+                                          QUERY PLAN                                          
+----------------------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Partial Aggregate
+               ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                     Hash Key: large_value, ratio4, ratio8, day, ts, (AggExprId)
+                     ->  Streaming HashAggregate
+                           Group Key: AggExprId, large_value, ratio4, ratio8, day, ts
+                           ->  TupleSplit
+                                 Split by Col: (large_value), (ratio4), (ratio8), (day), (ts)
+                                 ->  Custom Scan (Vectorized Region) on vec_pipeline
+                                       Operators: VecScan(pax)
+                                       Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(13 rows)
+
+SELECT count(DISTINCT large_value), count(DISTINCT ratio4),
+       count(DISTINCT ratio8), count(DISTINCT day), count(DISTINCT ts)
+FROM pax_test.vec_pipeline;
+ count | count | count | count | count 
+-------+-------+-------+-------+-------
+  2572 |    17 |    19 |   100 |  2250
+(1 row)
+
+SELECT count(DISTINCT length(key_text)), count(DISTINCT id)
+FROM pax_test.vec_pipeline WHERE id >= 10;
+ count | count 
+-------+-------
+     2 |  2991
+(1 row)
+
+SET work_mem = 64;
+SELECT count(DISTINCT group_value) FROM pax_test.vec_pipeline;
+ count 
+-------
+  1000
+(1 row)
+
+SELECT count(DISTINCT id), count(DISTINCT small_value),
+       count(DISTINCT large_value), count(DISTINCT key_text),
+       count(DISTINCT added_null)
+FROM pax_test.vec_pipeline;
+ count | count | count | count | count 
+-------+-------+-------+-------+-------
+  3000 |   200 |  2572 |    23 |     0
+(1 row)
+
+SELECT count(DISTINCT length(key_text)), count(DISTINCT id)
+FROM pax_test.vec_pipeline WHERE id >= 10;
+ count | count 
+-------+-------
+     2 |  2991
+(1 row)
+
+RESET work_mem;
+EXPLAIN (COSTS OFF)
+SELECT min(length(key_text)), max(length(key_text)), avg(length(key_text)),
+       min(date_trunc('day', ts)), max(date_trunc('day', ts))
+FROM pax_test.vec_pipeline;
+                                  QUERY PLAN                                   
+-------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Custom Scan (Vectorized Region) on vec_pipeline
+               Operators: VecScan(pax) -> VecAgg(min, max, avg, min, max)
+               Boundary: stock partial aggregate states; one tuple per segment
+ Optimizer: Postgres query optimizer
+(6 rows)
+
+SELECT min(length(key_text)), max(length(key_text)), avg(length(key_text)),
+       min(date_trunc('day', ts)), max(date_trunc('day', ts))
+FROM pax_test.vec_pipeline;
+ min | max |        avg         |           min            |           max            
+-----+-----+--------------------+--------------------------+--------------------------
+   5 |   6 | 5.5633852691218130 | Sat Jan 01 00:00:00 2000 | Sat Jan 01 00:00:00 2000
+(1 row)
+
+SELECT length(key_text), count(*), avg(id)
+FROM pax_test.vec_pipeline
+GROUP BY length(key_text) ORDER BY length(key_text);
+ length | count |          avg          
+--------+-------+-----------------------
+      5 |  1233 | 1498.6982968369829684
+      6 |  1591 | 1501.4538026398491515
+        |   176 | 1504.5000000000000000
+(3 rows)
+
+SELECT date_trunc('day', ts), count(*)
+FROM pax_test.vec_pipeline
+GROUP BY date_trunc('day', ts) ORDER BY date_trunc('day', ts);
+        date_trunc        | count 
+--------------------------+-------
+ Sat Jan 01 00:00:00 2000 |  2250
+                          |   750
+(2 rows)
+
+SELECT regexp_replace(key_text, 'key-([0-9]+)', 'value-\1'), count(*) AS c
+FROM pax_test.vec_pipeline
+GROUP BY 1 ORDER BY c DESC, 1 LIMIT 4;
+ regexp_replace |  c  
+----------------+-----
+                | 176
+ value-1        | 124
+ value-6        | 124
+ value-7        | 124
+(4 rows)
+
+SET enable_groupagg = off;
+SET optimizer_enable_groupagg = off;
+EXPLAIN (COSTS OFF)
+SELECT large_value, day, count(*) AS c FROM pax_test.vec_pipeline
+WHERE id >= 10 GROUP BY large_value, day ORDER BY c DESC, large_value, day LIMIT 4 OFFSET 2;
+                                     QUERY PLAN                                      
+-------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: (count(*)), large_value, day
+         ->  Limit
+               ->  Sort
+                     Sort Key: (count(*)) DESC, large_value, day
+                     ->  HashAggregate
+                           Group Key: large_value, day
+                           ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                 Hash Key: large_value, day
+                                 ->  Custom Scan (Vectorized Region) on vec_pipeline
+                                       Operators: VecScan(pax) -> VecFilter
+                                       Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(14 rows)
+
+SELECT large_value, day, count(*) AS c FROM pax_test.vec_pipeline
+WHERE id >= 10 GROUP BY large_value, day ORDER BY c DESC, large_value, day LIMIT 4 OFFSET 2;
+ large_value |    day     | c 
+-------------+------------+---
+             | 01-28-2000 | 4
+             | 02-02-2000 | 4
+             | 02-18-2000 | 4
+             | 02-23-2000 | 4
+(4 rows)
+
+RESET enable_groupagg;
+RESET optimizer_enable_groupagg;
+EXPLAIN (COSTS OFF)
+SELECT id, key_text, large_value FROM pax_test.vec_pipeline
+ORDER BY id DESC LIMIT 4;
+                                      QUERY PLAN                                       
+---------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: id
+         ->  Limit
+               ->  Sort
+                     Sort Key: id DESC
+                     ->  Custom Scan (Vectorized Region) on vec_pipeline
+                           Operators: VecScan(pax) -> VecTopK
+                           Boundary: CTID late materialization; stock Sort/Limit above
+ Optimizer: Postgres query optimizer
+(10 rows)
+
+SELECT id, key_text, large_value FROM pax_test.vec_pipeline
+ORDER BY id DESC LIMIT 4;
+  id  | key_text |  large_value  
+------+----------+---------------
+ 3000 | key-10   | 3000000000000
+ 2999 | key-9    | 2999000000000
+ 2998 | key-8    | 2998000000000
+ 2997 | key-7    | 2997000000000
+(4 rows)
+
+SELECT id, key_text, large_value FROM pax_test.vec_pipeline
+WHERE id >= 10 ORDER BY key_text ASC NULLS LAST, id DESC LIMIT 5;
+  id  | key_text |  large_value  
+------+----------+---------------
+ 2990 | key-0    | 2990000000000
+ 2967 | key-0    | 2967000000000
+ 2944 | key-0    | 2944000000000
+ 2921 | key-0    | 2921000000000
+ 2898 | key-0    |              
+(5 rows)
+
+SELECT id, key_text FROM pax_test.vec_pipeline
+ORDER BY length(key_text) DESC, id ASC LIMIT 5;
+ id | key_text 
+----+----------
+ 17 | 
+ 34 | 
+ 51 | 
+ 68 | 
+ 85 | 
+(5 rows)
+
+SELECT id, ts FROM pax_test.vec_pipeline
+ORDER BY date_trunc('day', ts) DESC, id ASC LIMIT 5;
+ id | ts 
+----+----
+  4 | 
+  8 | 
+ 12 | 
+ 16 | 
+ 20 | 
+(5 rows)
+
+SELECT id, key_text FROM pax_test.vec_pipeline
+ORDER BY regexp_replace(key_text, 'key-([0-9]+)', 'value-\1') ASC,
+       id DESC LIMIT 5;
+  id  | key_text 
+------+----------
+ 2990 | key-0
+ 2967 | key-0
+ 2944 | key-0
+ 2921 | key-0
+ 2898 | key-0
+(5 rows)
+
+SELECT id FROM pax_test.vec_pipeline ORDER BY id LIMIT 0;
+ id 
+----
+(0 rows)
+
+DELETE FROM pax_test.vec_pipeline WHERE id >= 2990;
+SELECT id, key_text FROM pax_test.vec_pipeline ORDER BY id DESC LIMIT 4;
+  id  | key_text 
+------+----------
+ 2989 | key-22
+ 2988 | key-21
+ 2987 | key-20
+ 2986 | key-19
+(4 rows)
+
+SET optimizer = on;
+EXPLAIN (VERBOSE, COSTS OFF)
+SELECT count(*), avg(id), sum(large_value), min(day), max(ts)
+FROM pax_test.vec_pipeline;
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate
+   Output: count(*), avg(id), sum(large_value), min(day), max(ts)
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Output: (PARTIAL count(*)), (PARTIAL avg(id)), (PARTIAL sum(large_value)), (PARTIAL min(day)), (PARTIAL max(ts))
+         ->  Custom Scan (Vectorized Region) on pax_test.vec_pipeline
+               Output: (PARTIAL count(*)), (PARTIAL avg(id)), (PARTIAL sum(large_value)), (PARTIAL min(day)), (PARTIAL max(ts))
+               Operators: VecScan(pax) -> VecAgg(count, avg, sum, min, max)
+               Boundary: stock partial aggregate states; one tuple per segment
+ Settings: optimizer = 'on'
+ Optimizer: GPORCA
+(10 rows)
+
+SELECT count(*), avg(id), sum(large_value), min(day), max(ts)
+FROM pax_test.vec_pipeline;
+ count |          avg          |       sum        |    min     |           max            
+-------+-----------------------+------------------+------------+--------------------------
+  2989 | 1495.0000000000000000 | 3828909000000000 | 12-31-1999 | Sat Jan 01 00:49:49 2000
+(1 row)
+
+EXPLAIN (COSTS OFF)
+SELECT count(*), avg(id) FROM pax_test.vec_pipeline WHERE id <> 10;
+                         QUERY PLAN                          
+-------------------------------------------------------------
+ Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Custom Scan (Vectorized Region) on vec_pipeline
+               Operators: VecScan(pax) -> VecFilter
+               Boundary: Arrow->TupleTableSlot
+ Optimizer: GPORCA
+(6 rows)
+
+SELECT count(*), avg(id) FROM pax_test.vec_pipeline WHERE id <> 10;
+ count |          avg          
+-------+-----------------------
+  2988 | 1495.4969879518072289
+(1 row)
+
+SELECT count(*), sum(large_value)
+FROM pax_test.vec_pipeline WHERE small_value IN (-5, 0, 5, NULL);
+ count |      sum       
+-------+----------------
+    41 | 52895000000000
+(1 row)
+
+SELECT count(*) FROM pax_test.vec_pipeline WHERE key_text LIKE '%key-2%';
+ count 
+-------
+   489
+(1 row)
+
+SELECT count(*) FROM pax_test.vec_pipeline
+WHERE day >= date '2000-01-31' OR (day IS NULL AND id < 10);
+ count 
+-------
+  1376
+(1 row)
+
+EXPLAIN (COSTS OFF)
+SELECT key_text, count(*), avg(id), sum(large_value)
+FROM pax_test.vec_pipeline WHERE id >= 10 GROUP BY key_text;
+                                       QUERY PLAN                                        
+-----------------------------------------------------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)
+   ->  Finalize HashAggregate
+         Group Key: key_text
+         ->  Redistribute Motion 3:3  (slice2; segments: 3)
+               Hash Key: key_text
+               ->  Custom Scan (Vectorized Region) on vec_pipeline
+                     Operators: VecScan(pax) -> VecFilter -> VecHashAgg(count, avg, sum)
+                     Boundary: group keys and stock partial aggregate states
+ Optimizer: Postgres query optimizer
+(9 rows)
+
+SELECT key_text, count(*), avg(id), sum(large_value)
+FROM pax_test.vec_pipeline WHERE id >= 10 GROUP BY key_text
+ORDER BY key_text NULLS FIRST LIMIT 4;
+ key_text | count |          avg          |       sum       
+----------+-------+-----------------------+-----------------
+          |   175 | 1496.0000000000000000 | 223125000000000
+ key-0    |   122 | 1491.0409836065573770 | 157113000000000
+ key-1    |   122 | 1496.0000000000000000 | 154365000000000
+ key-10   |   122 | 1495.0081967213114754 | 155462000000000
+(4 rows)
+
+EXPLAIN (COSTS OFF)
+SELECT count(DISTINCT id) FROM pax_test.vec_pipeline;
+                                  QUERY PLAN                                   
+-------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Custom Scan (Vectorized Region) on vec_pipeline
+               Operators: VecScan(pax) -> VecAgg(count)
+               Boundary: stock partial aggregate states; one tuple per segment
+ Optimizer: GPORCA
+(6 rows)
+
+SELECT count(DISTINCT id) FROM pax_test.vec_pipeline;
+ count 
+-------
+  2989
+(1 row)
+
+EXPLAIN (COSTS OFF)
+SELECT count(DISTINCT key_text) FROM pax_test.vec_pipeline;
+                                  QUERY PLAN                                   
+-------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Partial Aggregate
+               ->  HashAggregate
+                     Group Key: key_text
+                     ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                           Hash Key: key_text
+                           ->  Custom Scan (Vectorized Region) on vec_pipeline
+                                 Operators: VecScan(pax) -> VecDistinct
+                                 Boundary: segment-local distinct keys
+ Optimizer: Postgres query optimizer
+(11 rows)
+
+SELECT count(DISTINCT key_text) FROM pax_test.vec_pipeline;
+ count 
+-------
+    23
+(1 row)
+
+EXPLAIN (COSTS OFF)
+SELECT count(DISTINCT id), count(DISTINCT small_value),
+       count(DISTINCT key_text), count(DISTINCT added_null)
+FROM pax_test.vec_pipeline;
+                                         QUERY PLAN                                          
+---------------------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Partial Aggregate
+               ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                     Hash Key: id, small_value, key_text, added_null, (AggExprId)
+                     ->  Streaming HashAggregate
+                           Group Key: AggExprId, id, small_value, key_text, added_null
+                           ->  TupleSplit
+                                 Split by Col: (id), (small_value), (key_text), (added_null)
+                                 ->  Custom Scan (Vectorized Region) on vec_pipeline
+                                       Operators: VecScan(pax)
+                                       Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(13 rows)
+
+SELECT count(DISTINCT id), count(DISTINCT small_value),
+       count(DISTINCT key_text), count(DISTINCT added_null)
+FROM pax_test.vec_pipeline;
+ count | count | count | count 
+-------+-------+-------+-------
+  2989 |   200 |    23 |     0
+(1 row)
+
+SET work_mem = 64;
+SELECT count(DISTINCT group_value) FROM pax_test.vec_pipeline;
+ count 
+-------
+  1000
+(1 row)
+
+SELECT count(DISTINCT id), count(DISTINCT small_value),
+       count(DISTINCT large_value), count(DISTINCT key_text),
+       count(DISTINCT added_null)
+FROM pax_test.vec_pipeline;
+ count | count | count | count | count 
+-------+-------+-------+-------+-------
+  2989 |   200 |  2562 |    23 |     0
+(1 row)
+
+SELECT count(DISTINCT length(key_text)), count(DISTINCT id)
+FROM pax_test.vec_pipeline WHERE id >= 10;
+ count | count 
+-------+-------
+     2 |  2980
+(1 row)
+
+RESET work_mem;
+SELECT min(length(key_text)), max(length(key_text)), avg(length(key_text)),
+       min(date_trunc('day', ts)), max(date_trunc('day', ts))
+FROM pax_test.vec_pipeline;
+ min | max |        avg         |           min            |           max            
+-----+-----+--------------------+--------------------------+--------------------------
+   5 |   6 | 5.5650319829424307 | Sat Jan 01 00:00:00 2000 | Sat Jan 01 00:00:00 2000
+(1 row)
+
+SELECT length(key_text), count(*), avg(id)
+FROM pax_test.vec_pipeline
+GROUP BY length(key_text) ORDER BY length(key_text);
+ length | count |          avg          
+--------+-------+-----------------------
+      5 |  1224 | 1487.6977124183006536
+      6 |  1590 | 1500.5113207547169811
+        |   175 | 1496.0000000000000000
+(3 rows)
+
+SELECT date_trunc('day', ts), count(*)
+FROM pax_test.vec_pipeline
+GROUP BY date_trunc('day', ts) ORDER BY date_trunc('day', ts);
+        date_trunc        | count 
+--------------------------+-------
+ Sat Jan 01 00:00:00 2000 |  2242
+                          |   747
+(2 rows)
+
+SELECT regexp_replace(key_text, 'key-([0-9]+)', 'value-\1'), count(*) AS c
+FROM pax_test.vec_pipeline
+GROUP BY 1 ORDER BY c DESC, 1 LIMIT 4;
+ regexp_replace |  c  
+----------------+-----
+                | 175
+ value-1        | 123
+ value-12       | 123
+ value-13       | 123
+(4 rows)
+
+SET enable_groupagg = off;
+SET optimizer_enable_groupagg = off;
+EXPLAIN (COSTS OFF)
+SELECT large_value, day, count(*) AS c FROM pax_test.vec_pipeline
+WHERE id >= 10 GROUP BY large_value, day ORDER BY c DESC, large_value, day LIMIT 4 OFFSET 2;
+                                  QUERY PLAN                                   
+-------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: (count(*)), large_value, day
+         ->  Sort
+               Sort Key: (count(*)) DESC, large_value, day
+               ->  HashAggregate
+                     Group Key: large_value, day
+                     ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                           Hash Key: large_value, day
+                           ->  Custom Scan (Vectorized Region) on vec_pipeline
+                                 Operators: VecScan(pax) -> VecFilter
+                                 Boundary: Arrow->TupleTableSlot
+ Optimizer: GPORCA
+(13 rows)
+
+SELECT large_value, day, count(*) AS c FROM pax_test.vec_pipeline
+WHERE id >= 10 GROUP BY large_value, day ORDER BY c DESC, large_value, day LIMIT 4 OFFSET 2;
+ large_value |    day     | c 
+-------------+------------+---
+             | 01-28-2000 | 4
+             | 02-02-2000 | 4
+             | 02-18-2000 | 4
+             | 02-23-2000 | 4
+(4 rows)
+
+RESET enable_groupagg;
+RESET optimizer_enable_groupagg;
+EXPLAIN (COSTS OFF)
+SELECT id, key_text, large_value FROM pax_test.vec_pipeline
+ORDER BY id DESC LIMIT 4;
+                                      QUERY PLAN                                       
+---------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: id
+         ->  Limit
+               ->  Sort
+                     Sort Key: id DESC
+                     ->  Custom Scan (Vectorized Region) on vec_pipeline
+                           Operators: VecScan(pax) -> VecTopK
+                           Boundary: CTID late materialization; stock Sort/Limit above
+ Optimizer: Postgres query optimizer
+(10 rows)
+
+SELECT id, key_text, large_value FROM pax_test.vec_pipeline
+ORDER BY id DESC LIMIT 4;
+  id  | key_text |  large_value  
+------+----------+---------------
+ 2989 | key-22   |              
+ 2988 | key-21   | 2988000000000
+ 2987 | key-20   | 2987000000000
+ 2986 | key-19   | 2986000000000
+(4 rows)
+
+SELECT id, key_text, large_value FROM pax_test.vec_pipeline
+WHERE id >= 10 ORDER BY key_text ASC NULLS LAST, id DESC LIMIT 5;
+  id  | key_text |  large_value  
+------+----------+---------------
+ 2967 | key-0    | 2967000000000
+ 2944 | key-0    | 2944000000000
+ 2921 | key-0    | 2921000000000
+ 2898 | key-0    |              
+ 2875 | key-0    | 2875000000000
+(5 rows)
+
+SELECT id, key_text FROM pax_test.vec_pipeline
+ORDER BY length(key_text) DESC, id ASC LIMIT 5;
+ id | key_text 
+----+----------
+ 17 | 
+ 34 | 
+ 51 | 
+ 68 | 
+ 85 | 
+(5 rows)
+
+SELECT id, ts FROM pax_test.vec_pipeline
+ORDER BY date_trunc('day', ts) DESC, id ASC LIMIT 5;
+ id | ts 
+----+----
+  4 | 
+  8 | 
+ 12 | 
+ 16 | 
+ 20 | 
+(5 rows)
+
+SELECT id, key_text FROM pax_test.vec_pipeline
+ORDER BY regexp_replace(key_text, 'key-([0-9]+)', 'value-\1') ASC,
+       id DESC LIMIT 5;
+  id  | key_text 
+------+----------
+ 2967 | key-0
+ 2944 | key-0
+ 2921 | key-0
+ 2898 | key-0
+ 2875 | key-0
+(5 rows)
+
+SELECT id FROM pax_test.vec_pipeline ORDER BY id LIMIT 0;
+ id 
+----
+(0 rows)
+
+SET optimizer = off;
+CREATE TABLE pax_test.vec_arithmetic (
+  id int4, small_value int2, int_value int4, large_value int8
+) USING pax DISTRIBUTED BY (id);
+INSERT INTO pax_test.vec_arithmetic
+SELECT i, (i % 100)::int2, (i % 200 - 100)::int4,
+       CASE WHEN i % 7 = 0 THEN NULL ELSE i::int8 END
+FROM generate_series(1, 3000) i;
+EXPLAIN (COSTS OFF)
+SELECT sum(small_value + 1), sum(int_value - 1), avg(large_value * 2),
+       min(1 - int_value), max(large_value - 1), sum(int_value * -2)
+FROM pax_test.vec_arithmetic;
+                                  QUERY PLAN                                   
+-------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Custom Scan (Vectorized Region) on vec_arithmetic
+               Operators: VecScan(pax) -> VecAgg(sum, sum, avg, min, max, sum)
+               Boundary: stock partial aggregate states; one tuple per segment
+ Optimizer: Postgres query optimizer
+(6 rows)
+
+SELECT sum(small_value + 1), sum(int_value - 1), avg(large_value * 2),
+       min(1 - int_value), max(large_value - 1), sum(int_value * -2)
+FROM pax_test.vec_arithmetic;
+  sum   |  sum  |          avg          | min | max  | sum  
+--------+-------+-----------------------+-----+------+------
+ 151500 | -4500 | 3000.6671850699844479 | -98 | 2999 | 3000
+(1 row)
+
+EXPLAIN (COSTS OFF)
+SELECT count(DISTINCT small_value + 1) FROM pax_test.vec_arithmetic;
+                                      QUERY PLAN                                       
+---------------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Partial Aggregate
+               ->  HashAggregate
+                     Group Key: ((small_value + 1))
+                     ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                           Hash Key: ((small_value + 1))
+                           ->  Streaming HashAggregate
+                                 Group Key: (small_value + 1)
+                                 ->  Custom Scan (Vectorized Region) on vec_arithmetic
+                                       Operators: VecScan(pax)
+                                       Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(13 rows)
+
+SELECT count(DISTINCT small_value + 1) FROM pax_test.vec_arithmetic;
+ count 
+-------
+   100
+(1 row)
+
+SET work_mem = 64;
+SELECT count(DISTINCT small_value + 1), count(DISTINCT large_value * 2)
+FROM pax_test.vec_arithmetic;
+ count | count 
+-------+-------
+   100 |  2572
+(1 row)
+
+RESET work_mem;
+DROP TABLE pax_test.vec_arithmetic;
+CREATE TABLE pax_test.vec_arithmetic_overflow (
+  id int4, small_value int2, int_value int4, large_value int8
+) USING pax DISTRIBUTED BY (id);
+INSERT INTO pax_test.vec_arithmetic_overflow
+SELECT 1, 32767, 2147483647, 9223372036854775807
+FROM generate_series(1, 3000);
+INSERT INTO pax_test.vec_arithmetic_overflow VALUES
+  (2, -32768, -2147483648, -9223372036854775808);
+SELECT sum(small_value + 1) FROM pax_test.vec_arithmetic_overflow WHERE id = 1;
+   sum    
+----------
+ 98304000
+(1 row)
+
+SELECT sum(int_value + 1) FROM pax_test.vec_arithmetic_overflow WHERE id = 1;
+ERROR:  integer out of range (vec_kernel.cc:243)  (seg1 slice1 127.0.1.1:15353 pid=832091) (vec_kernel.cc:243)
+SELECT sum(large_value + 1) FROM pax_test.vec_arithmetic_overflow WHERE id = 1;
+ERROR:  bigint out of range (vec_kernel.cc:244)  (seg1 slice1 127.0.1.1:15353 pid=832091) (vec_kernel.cc:244)
+SELECT sum(small_value - (-1)) FROM pax_test.vec_arithmetic_overflow WHERE id = 1;
+   sum    
+----------
+ 98304000
+(1 row)
+
+SELECT sum(int_value * 2) FROM pax_test.vec_arithmetic_overflow WHERE id = 1;
+ERROR:  integer out of range (vec_kernel.cc:243)  (seg1 slice1 127.0.1.1:15353 pid=832091) (vec_kernel.cc:243)
+SELECT sum(large_value * 2) FROM pax_test.vec_arithmetic_overflow WHERE id = 1;
+ERROR:  bigint out of range (vec_kernel.cc:244)  (seg1 slice1 127.0.1.1:15353 pid=832091) (vec_kernel.cc:244)
+SELECT sum(small_value * -1) FROM pax_test.vec_arithmetic_overflow WHERE id = 2;
+  sum  
+-------
+ 32768
+(1 row)
+
+SELECT sum(small_value + CAST(1 AS smallint)) FROM pax_test.vec_arithmetic_overflow WHERE id = 1;
+ERROR:  smallint out of range (vec_kernel.cc:242)  (seg1 slice1 127.0.1.1:15353 pid=832091) (vec_kernel.cc:242)
+SELECT sum(int_value * -1) FROM pax_test.vec_arithmetic_overflow WHERE id = 2;
+ERROR:  integer out of range (vec_kernel.cc:243)  (seg0 slice1 127.0.1.1:15352 pid=832090) (vec_kernel.cc:243)
+SELECT sum(large_value * -1) FROM pax_test.vec_arithmetic_overflow WHERE id = 2;
+ERROR:  bigint out of range (vec_kernel.cc:244)  (seg0 slice1 127.0.1.1:15352 pid=832090) (vec_kernel.cc:244)
+DROP TABLE pax_test.vec_arithmetic_overflow;
+CREATE TABLE pax_test.vec_group_spill (
+  id int4, key_value int4, default_text text
+) USING pax DISTRIBUTED BY (id);
+INSERT INTO pax_test.vec_group_spill
+SELECT i % 3, i,
+       CASE WHEN i % 20 = 0 THEN ''
+            WHEN i % 17 = 0 THEN NULL
+            ELSE 'key-' || i END
+FROM generate_series(1, 3000) i;
+ALTER TABLE pax_test.vec_group_spill
+ALTER COLUMN key_value SET (n_distinct=1);
+ANALYZE pax_test.vec_group_spill;
+SET work_mem = 64;
+EXPLAIN (COSTS OFF)
+SELECT key_value, count(*), sum(id), avg(length(default_text)) AS a,
+       min(default_text) AS mn, max(default_text) AS mx
+FROM pax_test.vec_group_spill
+WHERE default_text <> ''
+GROUP BY key_value ORDER BY a DESC LIMIT 5;
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: (avg(length(default_text)))
+         ->  Limit
+               ->  Sort
+                     Sort Key: (avg(length(default_text))) DESC
+                     ->  Finalize GroupAggregate
+                           Group Key: key_value
+                           ->  Sort
+                                 Sort Key: key_value
+                                 ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                       Hash Key: key_value
+                                       ->  Custom Scan (Vectorized Region) on vec_group_spill
+                                             Operators: VecScan(pax) -> VecFilter -> VecHashAgg(count, sum, avg, min, max)
+                                             Boundary: group keys and stock partial aggregate states
+ Optimizer: Postgres query optimizer
+(16 rows)
+
+EXPLAIN (COSTS OFF)
+SELECT key_value, min(default_text), max(default_text), count(*)
+FROM pax_test.vec_group_spill
+WHERE default_text LIKE '%key-%'
+GROUP BY key_value;
+                                       QUERY PLAN                                        
+-----------------------------------------------------------------------------------------
+ Finalize GroupAggregate
+   Group Key: key_value
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: key_value
+         ->  Sort
+               Sort Key: key_value
+               ->  Custom Scan (Vectorized Region) on vec_group_spill
+                     Operators: VecScan(pax) -> VecFilter -> VecHashAgg(min, max, count)
+                     Boundary: group keys and stock partial aggregate states
+ Optimizer: Postgres query optimizer
+(10 rows)
+
+SET vec_exec.mode = off;
+CREATE TEMP TABLE vec_group_spill_stock AS
+SELECT key_value, count(*) AS c, sum(id) AS s, avg(length(default_text)) AS a,
+       min(default_text) AS mn, max(default_text) AS mx
+FROM pax_test.vec_group_spill
+WHERE default_text <> ''
+GROUP BY key_value;
+SET vec_exec.mode = on;
+CREATE TEMP TABLE vec_group_spill_vector AS
+SELECT key_value, count(*) AS c, sum(id) AS s, avg(length(default_text)) AS a,
+       min(default_text) AS mn, max(default_text) AS mx
+FROM pax_test.vec_group_spill
+WHERE default_text <> ''
+GROUP BY key_value;
+SELECT (SELECT count(*) FROM vec_group_spill_stock) AS stock_groups,
+       (SELECT count(*) FROM vec_group_spill_vector) AS vector_groups,
+       (SELECT count(*) FROM (
+         SELECT * FROM vec_group_spill_stock EXCEPT ALL
+         SELECT * FROM vec_group_spill_vector) difference) AS stock_minus_vector,
+       (SELECT count(*) FROM (
+         SELECT * FROM vec_group_spill_vector EXCEPT ALL
+         SELECT * FROM vec_group_spill_stock) difference) AS vector_minus_stock;
+ stock_groups | vector_groups | stock_minus_vector | vector_minus_stock 
+--------------+---------------+--------------------+--------------------
+         2682 |          2682 |                  0 |                  0
+(1 row)
+
+SELECT count(*) FROM pax_test.vec_group_spill
+WHERE default_text IN ('key-1', 'key-2', '');
+ count 
+-------
+   152
+(1 row)
+
+SET gp_workfile_limit_files_per_query = 1;
+SELECT key_value, count(*), sum(id), avg(length(default_text))
+FROM pax_test.vec_group_spill
+WHERE default_text <> ''
+GROUP BY key_value;
+ERROR:  number of workfiles per query limit exceeded  (seg0 slice1 127.0.1.1:15352 pid=832090)
+RESET gp_workfile_limit_files_per_query;
+RESET work_mem;
+DROP TABLE pax_test.vec_group_spill;
+SET optimizer = on;
+CREATE TABLE pax_test.vec_distinct_values (
+  id int4, ratio4 float4, ratio8 float8, value text, day date
+) USING pax DISTRIBUTED BY (id);
+INSERT INTO pax_test.vec_distinct_values VALUES
+  (1, 0, 0, 'a', date '2000-01-01'),
+  (2, -0, -0, 'a', date '2000-01-01'),
+  (3, 'NaN', 'NaN', 'b', date '2000-01-02'),
+  (4, 'NaN', 'NaN', 'b', date '2000-01-02'),
+  (5, NULL, NULL, NULL, NULL);
+SET work_mem = 64;
+SELECT count(DISTINCT ratio4), count(DISTINCT ratio8),
+       count(DISTINCT value), count(DISTINCT day)
+FROM pax_test.vec_distinct_values;
+ count | count | count | count 
+-------+-------+-------+-------
+     2 |     2 |     2 |     2
+(1 row)
+
+RESET work_mem;
+DROP TABLE pax_test.vec_distinct_values;
+SET optimizer = off;
+CREATE TABLE pax_test.vec_string (
+  id int4, sort_value int4, text_value text, wide_value text
+) USING pax DISTRIBUTED BY (id);
+INSERT INTO pax_test.vec_string
+SELECT i, (i * 37) % 3001,
+       CASE WHEN i % 17 = 0 THEN NULL
+            WHEN i % 20 = 0 THEN ''
+            WHEN i % 10 = 0 THEN 'prefix-google-' || i
+            WHEN i % 15 = 0 THEN 'Гугл-' || i
+            ELSE 'ASCII-' || i END,
+       repeat(md5(i::text), 4)
+FROM generate_series(1, 3000) i;
+EXPLAIN (COSTS OFF)
+SELECT * FROM pax_test.vec_string
+WHERE text_value LIKE '%google%' ORDER BY sort_value LIMIT 3;
+                                      QUERY PLAN                                       
+---------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: sort_value
+         ->  Limit
+               ->  Sort
+                     Sort Key: sort_value
+                     ->  Custom Scan (Vectorized Region) on vec_string
+                           Operators: VecScan(pax) -> VecFilter -> VecTopK
+                           Boundary: CTID late materialization; stock Sort/Limit above
+ Optimizer: Postgres query optimizer
+(10 rows)
+
+SET vec_exec.mode = off;
+CREATE TEMP TABLE vec_string_topk_stock AS
+SELECT * FROM pax_test.vec_string
+WHERE text_value LIKE '%google%' ORDER BY sort_value LIMIT 3;
+SET vec_exec.mode = on;
+CREATE TEMP TABLE vec_string_topk_vector AS
+SELECT * FROM pax_test.vec_string
+WHERE text_value LIKE '%google%' ORDER BY sort_value LIMIT 3;
+SELECT (SELECT count(*) FROM vec_string_topk_stock) AS stock_rows,
+       (SELECT count(*) FROM vec_string_topk_vector) AS vector_rows,
+       (SELECT count(*) FROM (
+         SELECT * FROM vec_string_topk_stock EXCEPT ALL
+         SELECT * FROM vec_string_topk_vector) difference) AS stock_minus_vector,
+       (SELECT count(*) FROM (
+         SELECT * FROM vec_string_topk_vector EXCEPT ALL
+         SELECT * FROM vec_string_topk_stock) difference) AS vector_minus_stock;
+ stock_rows | vector_rows | stock_minus_vector | vector_minus_stock 
+------------+-------------+--------------------+--------------------
+          3 |           3 |                  0 |                  0
+(1 row)
+
+EXPLAIN (COSTS OFF)
+SELECT count(*) FROM pax_test.vec_string WHERE text_value LIKE '%google%';
+                                  QUERY PLAN                                   
+-------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Custom Scan (Vectorized Region) on vec_string
+               Operators: VecScan(pax) -> VecFilter -> VecAgg(count)
+               Boundary: stock partial aggregate states; one tuple per segment
+ Optimizer: Postgres query optimizer
+(6 rows)
+
+SELECT count(*) FROM pax_test.vec_string WHERE text_value LIKE '%google%';
+ count 
+-------
+   141
+(1 row)
+
+SET gp_enable_multiphase_agg = off;
+EXPLAIN (COSTS OFF)
+SELECT text_value, min(wide_value), count(*) AS c
+FROM pax_test.vec_string WHERE text_value LIKE '%google%'
+GROUP BY text_value;
+                              QUERY PLAN                               
+-----------------------------------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)
+   ->  GroupAggregate
+         Group Key: text_value
+         ->  Sort
+               Sort Key: text_value
+               ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                     Hash Key: text_value
+                     ->  Custom Scan (Vectorized Region) on vec_string
+                           Operators: VecScan(pax) -> VecFilter
+                           Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(11 rows)
+
+SET vec_exec.mode = off;
+CREATE TEMP TABLE vec_string_group_stock AS
+SELECT text_value, min(wide_value) AS mn, count(*) AS c
+FROM pax_test.vec_string WHERE text_value LIKE '%google%'
+GROUP BY text_value;
+SET vec_exec.mode = on;
+CREATE TEMP TABLE vec_string_group_vector AS
+SELECT text_value, min(wide_value) AS mn, count(*) AS c
+FROM pax_test.vec_string WHERE text_value LIKE '%google%'
+GROUP BY text_value;
+SELECT (SELECT count(*) FROM vec_string_group_stock) AS stock_groups,
+       (SELECT count(*) FROM vec_string_group_vector) AS vector_groups,
+       (SELECT count(*) FROM (
+         SELECT * FROM vec_string_group_stock EXCEPT ALL
+         SELECT * FROM vec_string_group_vector) difference) AS stock_minus_vector,
+       (SELECT count(*) FROM (
+         SELECT * FROM vec_string_group_vector EXCEPT ALL
+         SELECT * FROM vec_string_group_stock) difference) AS vector_minus_stock;
+ stock_groups | vector_groups | stock_minus_vector | vector_minus_stock 
+--------------+---------------+--------------------+--------------------
+          141 |           141 |                  0 |                  0
+(1 row)
+
+RESET gp_enable_multiphase_agg;
+SET vec_exec.mode = off;
+CREATE TEMP TABLE vec_string_length_stock AS
+SELECT count(text_value) AS c, sum(length(text_value)) AS s,
+       avg(length(text_value)) AS a, min(length(text_value)) AS mn,
+       max(length(text_value)) AS mx,
+       min(text_value) AS min_text, max(text_value) AS max_text
+FROM pax_test.vec_string;
+SET vec_exec.mode = on;
+CREATE TEMP TABLE vec_string_length_vector AS
+SELECT count(text_value) AS c, sum(length(text_value)) AS s,
+       avg(length(text_value)) AS a, min(length(text_value)) AS mn,
+       max(length(text_value)) AS mx,
+       min(text_value) AS min_text, max(text_value) AS max_text
+FROM pax_test.vec_string;
+SELECT (SELECT count(*) FROM (
+         SELECT * FROM vec_string_length_stock EXCEPT ALL
+         SELECT * FROM vec_string_length_vector) difference) AS stock_minus_vector,
+       (SELECT count(*) FROM (
+         SELECT * FROM vec_string_length_vector EXCEPT ALL
+         SELECT * FROM vec_string_length_stock) difference) AS vector_minus_stock;
+ stock_minus_vector | vector_minus_stock 
+--------------------+--------------------
+                  0 |                  0
+(1 row)
+
+EXPLAIN (COSTS OFF)
+SELECT text_value FROM pax_test.vec_string
+ORDER BY length(text_value) DESC NULLS LAST, id ASC LIMIT 4;
+                                      QUERY PLAN                                       
+---------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: (length(text_value)), id
+         ->  Limit
+               ->  Sort
+                     Sort Key: (length(text_value)) DESC NULLS LAST, id
+                     ->  Custom Scan (Vectorized Region) on vec_string
+                           Operators: VecScan(pax) -> VecTopK
+                           Boundary: CTID late materialization; stock Sort/Limit above
+ Optimizer: Postgres query optimizer
+(10 rows)
+
+SELECT text_value, length(text_value) FROM pax_test.vec_string
+ORDER BY length(text_value) DESC NULLS LAST, id ASC LIMIT 4;
+     text_value     | length 
+--------------------+--------
+ prefix-google-1010 |     18
+ prefix-google-1030 |     18
+ prefix-google-1050 |     18
+ prefix-google-1070 |     18
+(4 rows)
+
+EXPLAIN (COSTS OFF)
+SELECT text_value FROM pax_test.vec_string
+WHERE text_value <> '' ORDER BY text_value, sort_value LIMIT 4;
+                                      QUERY PLAN                                       
+---------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: text_value, sort_value
+         ->  Limit
+               ->  Sort
+                     Sort Key: text_value, sort_value
+                     ->  Custom Scan (Vectorized Region) on vec_string
+                           Operators: VecScan(pax) -> VecFilter -> VecTopK
+                           Boundary: CTID late materialization; stock Sort/Limit above
+ Optimizer: Postgres query optimizer
+(10 rows)
+
+SELECT text_value FROM pax_test.vec_string
+WHERE text_value <> '' ORDER BY text_value, sort_value LIMIT 4;
+ text_value 
+------------
+ ASCII-1
+ ASCII-1001
+ ASCII-1002
+ ASCII-1004
+(4 rows)
+
+EXPLAIN (COSTS OFF)
+SELECT * FROM pax_test.vec_string
+WHERE text_value LIKE '%go%gle%' ORDER BY sort_value LIMIT 3;
+                              QUERY PLAN                               
+-----------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: sort_value
+         ->  Limit
+               ->  Sort
+                     Sort Key: sort_value
+                     ->  Custom Scan (Vectorized Region) on vec_string
+                           Filter: (text_value ~~ '%go%gle%'::text)
+                           Operators: VecScan(pax)
+                           Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(11 rows)
+
+DROP TABLE pax_test.vec_string;
+SET optimizer = on;
+SET optimizer = off;
+CREATE TABLE pax_test.vec_simple_count (id int4, value int8)
+USING pax DISTRIBUTED BY (id);
+INSERT INTO pax_test.vec_simple_count
+SELECT i, CASE WHEN i % 7 = 0 THEN NULL ELSE i::int8 END
+FROM generate_series(1, 3000) i;
+ALTER TABLE pax_test.vec_simple_count ALTER COLUMN id SET (n_distinct=1);
+ANALYZE pax_test.vec_simple_count;
+SET work_mem = 64;
+EXPLAIN (COSTS OFF)
+SELECT id, count(*), count(value) FROM pax_test.vec_simple_count GROUP BY id;
+                          QUERY PLAN                           
+---------------------------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)
+   ->  Custom Scan (Vectorized Region) on vec_simple_count
+         Operators: VecScan(pax) -> VecHashAgg(count, count)
+         Boundary: group keys and stock final aggregate states
+ Optimizer: Postgres query optimizer
+(5 rows)
+
+SET vec_exec.mode = off;
+CREATE TEMP TABLE vec_simple_count_stock AS
+SELECT id, count(*) AS c, count(value) AS cv
+FROM pax_test.vec_simple_count GROUP BY id;
+SET vec_exec.mode = on;
+CREATE TEMP TABLE vec_simple_count_vector AS
+SELECT id, count(*) AS c, count(value) AS cv
+FROM pax_test.vec_simple_count GROUP BY id;
+SELECT (SELECT count(*) FROM vec_simple_count_stock) AS stock_groups,
+       (SELECT count(*) FROM vec_simple_count_vector) AS vector_groups,
+       (SELECT count(*) FROM (
+         SELECT * FROM vec_simple_count_stock EXCEPT ALL
+         SELECT * FROM vec_simple_count_vector) difference) AS stock_minus_vector,
+       (SELECT count(*) FROM (
+         SELECT * FROM vec_simple_count_vector EXCEPT ALL
+         SELECT * FROM vec_simple_count_stock) difference) AS vector_minus_stock;
+ stock_groups | vector_groups | stock_minus_vector | vector_minus_stock 
+--------------+---------------+--------------------+--------------------
+         3000 |          3000 |                  0 |                  0
+(1 row)
+
+RESET work_mem;
+DROP TABLE pax_test.vec_simple_count;
+CREATE TABLE pax_test.vec_simple_numeric (
+  id int4, small_value int2, int_value int4, large_value int8,
+  ratio4 float4, ratio8 float8
+) USING pax DISTRIBUTED BY (id);
+INSERT INTO pax_test.vec_simple_numeric
+SELECT i,
+       CASE WHEN i % 7 = 0 THEN NULL ELSE (i % 100 - 50)::int2 END,
+       CASE WHEN i % 7 = 0 THEN NULL ELSE (i % 1000 - 500)::int4 END,
+       CASE WHEN i % 7 = 0 THEN NULL ELSE i::int8 * 1000000000 END,
+       CASE WHEN i % 7 = 0 THEN NULL ELSE (i % 13)::float4 / 3 END,
+       CASE WHEN i % 7 = 0 THEN NULL ELSE (i % 17)::float8 / 4 END
+FROM generate_series(1, 3000) i;
+ALTER TABLE pax_test.vec_simple_numeric ALTER COLUMN id SET (n_distinct=1);
+ANALYZE pax_test.vec_simple_numeric;
+SET work_mem = 64;
+EXPLAIN (COSTS OFF)
+SELECT id, sum(small_value), avg(small_value), sum(int_value), avg(int_value),
+       sum(large_value), avg(large_value)
+FROM pax_test.vec_simple_numeric GROUP BY id;
+                                 QUERY PLAN                                  
+-----------------------------------------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)
+   ->  Custom Scan (Vectorized Region) on vec_simple_numeric
+         Operators: VecScan(pax) -> VecHashAgg(sum, avg, sum, avg, sum, avg)
+         Boundary: group keys and stock final aggregate states
+ Optimizer: Postgres query optimizer
+(5 rows)
+
+SET vec_exec.mode = off;
+CREATE TEMP TABLE vec_simple_numeric_stock AS
+SELECT id, sum(small_value) AS ss, avg(small_value) AS sa,
+       sum(int_value) AS si, avg(int_value) AS ai,
+       sum(large_value) AS sl, avg(large_value) AS al
+FROM pax_test.vec_simple_numeric GROUP BY id;
+SET vec_exec.mode = on;
+CREATE TEMP TABLE vec_simple_numeric_vector AS
+SELECT id, sum(small_value) AS ss, avg(small_value) AS sa,
+       sum(int_value) AS si, avg(int_value) AS ai,
+       sum(large_value) AS sl, avg(large_value) AS al
+FROM pax_test.vec_simple_numeric GROUP BY id;
+SELECT (SELECT count(*) FROM vec_simple_numeric_stock) AS stock_groups,
+       (SELECT count(*) FROM vec_simple_numeric_vector) AS vector_groups,
+       (SELECT count(*) FROM (
+         SELECT * FROM vec_simple_numeric_stock EXCEPT ALL
+         SELECT * FROM vec_simple_numeric_vector) difference) AS stock_minus_vector,
+       (SELECT count(*) FROM (
+         SELECT * FROM vec_simple_numeric_vector EXCEPT ALL
+         SELECT * FROM vec_simple_numeric_stock) difference) AS vector_minus_stock;
+ stock_groups | vector_groups | stock_minus_vector | vector_minus_stock 
+--------------+---------------+--------------------+--------------------
+         3000 |          3000 |                  0 |                  0
+(1 row)
+
+RESET work_mem;
+SET vec_exec.mode = off;
+CREATE TEMP TABLE vec_simple_float_stock AS
+SELECT id, sum(ratio4) AS s4, avg(ratio4) AS a4,
+       sum(ratio8) AS s8, avg(ratio8) AS a8
+FROM pax_test.vec_simple_numeric GROUP BY id;
+SET vec_exec.mode = on;
+CREATE TEMP TABLE vec_simple_float_vector AS
+SELECT id, sum(ratio4) AS s4, avg(ratio4) AS a4,
+       sum(ratio8) AS s8, avg(ratio8) AS a8
+FROM pax_test.vec_simple_numeric GROUP BY id;
+SELECT (SELECT count(*) FROM (
+         SELECT * FROM vec_simple_float_stock EXCEPT ALL
+         SELECT * FROM vec_simple_float_vector) difference) AS stock_minus_vector,
+       (SELECT count(*) FROM (
+         SELECT * FROM vec_simple_float_vector EXCEPT ALL
+         SELECT * FROM vec_simple_float_stock) difference) AS vector_minus_stock;
+ stock_minus_vector | vector_minus_stock 
+--------------------+--------------------
+                  0 |                  0
+(1 row)
+
+DROP TABLE pax_test.vec_simple_numeric;
+SET optimizer = on;
+CREATE TABLE pax_test.vec_pipeline_empty (id int4, value int8)
+USING pax DISTRIBUTED BY (id);
+SELECT count(*), count(value), avg(value), sum(value), min(value), max(value)
+FROM pax_test.vec_pipeline_empty;
+ count | count | avg | sum | min | max 
+-------+-------+-----+-----+-----+-----
+     0 |     0 |     |     |     |    
+(1 row)
+
+SELECT sum(value), avg(value) FROM pax_test.vec_pipeline_empty;
+ sum | avg 
+-----+-----
+     |    
+(1 row)
+
+SELECT count(DISTINCT value) FROM pax_test.vec_pipeline_empty;
+ count 
+-------
+     0
+(1 row)
+
+SELECT count(*) FROM pax_test.vec_pipeline_empty WHERE id <> 0;
+ count 
+-------
+     0
+(1 row)
+
+SELECT count(*) FROM pax_test.vec_pipeline_empty GROUP BY id;
+ count 
+-------
+(0 rows)
+
+SELECT * FROM pax_test.vec_pipeline_empty ORDER BY id LIMIT 2;
+ id | value 
+----+-------
+(0 rows)
+
+SET vec_exec.mode = off;
+DROP TABLE pax_test.vec_pipeline;
+DROP TABLE pax_test.vec_pipeline_empty;
+RESET timezone;

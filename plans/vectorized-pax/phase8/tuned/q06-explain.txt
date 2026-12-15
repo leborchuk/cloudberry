@@ -1,0 +1,113 @@
+SET
+SET
+SET
+SET
+                                                                      QUERY PLAN                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate (actual time=59.644..59.646 rows=1 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=59.427..59.639 rows=3 loops=1)
+         ->  Partial Aggregate (actual time=58.864..58.865 rows=1 loops=1)
+               ->  HashAggregate (actual time=58.440..58.718 rows=6234 loops=1)
+                     Group Key: searchphrase
+                     Extra Text: (seg0)   hash table(s): 1; chain length 3.3 avg, 11 max; using 6234 of 8192 buckets; total 3 expansions.
+ 
+                     ->  Redistribute Motion 3:3  (slice2; segments: 3) (actual time=54.498..57.383 rows=6759 loops=1)
+                           Hash Key: searchphrase
+                           ->  Streaming HashAggregate (actual time=55.399..56.039 rows=6670 loops=1)
+                                 Group Key: searchphrase
+                                 Extra Text: (seg0)   hash table(s): 1; chain length 4.0 avg, 16 max; using 6670 of 8192 buckets; total 2 expansions.
+ 
+                                 Buffers: shared hit=75
+                                 ->  Seq Scan on hits_pax_tuned (actual time=1.584..25.217 rows=337015 loops=1)
+                                       Buffers: shared hit=75
+ Planning Time: 0.058 ms
+   (slice0)    Executor memory: 128K bytes.
+ * (slice1)    Executor memory: 863K bytes avg x 3x(0) workers, 872K bytes max (seg0).  Work_mem: 1233K bytes max, 1233K bytes wanted.
+ * (slice2)    Executor memory: 916K bytes avg x 3x(0) workers, 922K bytes max (seg2).  Work_mem: 1233K bytes max, 1233K bytes wanted.
+ Memory used:  128000kB
+ Memory wanted:  2964kB
+ Optimizer: Postgres query optimizer
+ Execution Time: 63.446 ms
+(24 rows)
+
+SET
+SET
+SET
+SET
+                                                                      QUERY PLAN                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate (actual time=71.126..71.127 rows=1 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=70.978..71.123 rows=3 loops=1)
+         ->  Partial Aggregate (actual time=70.993..70.993 rows=1 loops=1)
+               ->  HashAggregate (actual time=70.306..70.766 rows=6234 loops=1)
+                     Group Key: searchphrase
+                     Extra Text: (seg0)   hash table(s): 1; chain length 3.3 avg, 11 max; using 6234 of 8192 buckets; total 3 expansions.
+ 
+                     ->  Redistribute Motion 3:3  (slice2; segments: 3) (actual time=51.702..68.490 rows=6759 loops=1)
+                           Hash Key: searchphrase
+                           ->  Streaming HashAggregate (actual time=52.832..53.368 rows=6670 loops=1)
+                                 Group Key: searchphrase
+                                 Extra Text: (seg0)   hash table(s): 1; chain length 4.0 avg, 16 max; using 6670 of 8192 buckets; total 2 expansions.
+ 
+                                 Buffers: shared hit=57
+                                 ->  Seq Scan on hits_pax_tuned (actual time=0.960..26.232 rows=337015 loops=1)
+                                       Buffers: shared hit=57
+ Planning Time: 0.058 ms
+   (slice0)    Executor memory: 128K bytes.
+ * (slice1)    Executor memory: 863K bytes avg x 3x(0) workers, 872K bytes max (seg0).  Work_mem: 1233K bytes max, 1233K bytes wanted.
+ * (slice2)    Executor memory: 916K bytes avg x 3x(0) workers, 922K bytes max (seg2).  Work_mem: 1233K bytes max, 1233K bytes wanted.
+ Memory used:  128000kB
+ Memory wanted:  2964kB
+ Optimizer: Postgres query optimizer
+ Execution Time: 71.371 ms
+(24 rows)
+
+SET
+SET
+SET
+SET
+                                                    QUERY PLAN                                                     
+-------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate (actual time=504.759..504.760 rows=1 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=368.036..504.749 rows=3 loops=1)
+         ->  Partial Aggregate (actual time=369.797..369.797 rows=1 loops=1)
+               ->  Redistribute Motion 3:3  (slice2; segments: 3) (actual time=1.071..292.260 rows=950083 loops=1)
+                     Hash Key: searchphrase
+                     ->  Seq Scan on hits_pax_tuned (actual time=0.664..21.962 rows=337015 loops=1)
+                           Buffers: shared hit=57
+ Planning:
+   Buffers: shared hit=2
+ Planning Time: 2.059 ms
+   (slice0)    Executor memory: 37K bytes.
+   (slice1)    Executor memory: 8709K bytes avg x 3x(0) workers, 24580K bytes max (seg2).
+   (slice2)    Executor memory: 117K bytes avg x 3x(0) workers, 117K bytes max (seg0).
+ Memory used:  128000kB
+ Optimizer: GPORCA
+ Execution Time: 504.910 ms
+(16 rows)
+
+SET
+SET
+SET
+SET
+                                                    QUERY PLAN                                                     
+-------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate (actual time=291.858..291.860 rows=1 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=270.695..291.825 rows=3 loops=1)
+         ->  Partial Aggregate (actual time=273.472..273.473 rows=1 loops=1)
+               ->  Redistribute Motion 3:3  (slice2; segments: 3) (actual time=2.255..187.424 rows=950083 loops=1)
+                     Hash Key: searchphrase
+                     ->  Seq Scan on hits_pax_tuned (actual time=0.906..20.299 rows=337015 loops=1)
+                           Buffers: shared hit=57
+ Planning:
+   Buffers: shared hit=2
+ Planning Time: 3.150 ms
+   (slice0)    Executor memory: 37K bytes.
+   (slice1)    Executor memory: 8709K bytes avg x 3x(0) workers, 24580K bytes max (seg2).
+   (slice2)    Executor memory: 117K bytes avg x 3x(0) workers, 117K bytes max (seg0).
+ Memory used:  128000kB
+ Optimizer: GPORCA
+ Execution Time: 292.090 ms
+(16 rows)
+
+ERROR:  unrecognized configuration parameter "lc_collate"

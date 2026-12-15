@@ -1,0 +1,10 @@
+{
+  "timestamp": "2026-12-11T13:06:19.478822+03:00",
+  "case": "mixed-deletes",
+  "repeats": 10000,
+  "backend_pid": 205885,
+  "record_event": "cycles:u",
+  "record_frequency_hz": 199,
+  "call_graph": "dwarf,8192",
+  "git_revision": "e149a986055a8a5333f5907a59b58d24f9479cbd"
+}

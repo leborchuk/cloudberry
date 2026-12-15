@@ -1,0 +1,288 @@
+SET client_min_messages = WARNING;
+SET timezone = 'UTC';
+CREATE TABLE pax_test.vec_agg_shapes (
+  id int4,
+  userid int8,
+  regionid int4,
+  watchid int8,
+  clientip int8,
+  advengineid int4,
+  resolutionwidth int4,
+  isrefresh int4,
+  eventtime timestamp,
+  searchphrase text,
+  url text,
+  traficsourceid int4,
+  searchengineid int4,
+  counterid int4,
+  eventdate date,
+  referer text
+) USING pax DISTRIBUTED BY (userid);
+INSERT INTO pax_test.vec_agg_shapes
+SELECT i, i % 1000, i % 7, i, i % 2000, i % 3, 800 + i % 5, 0,
+       timestamp '2013-07-14 00:00:00' + (i % 120) * interval '1 minute',
+       CASE WHEN i % 5 = 0 THEN '' ELSE 'phrase-' || (i % 31) END,
+       'https://example.com/' || i,
+       i % 4, i % 3, 62, date '2013-07-14' + i % 2,
+       CASE WHEN i % 2 = 0 THEN 'example.com' ELSE 'other.com' END
+FROM generate_series(1, 3000) i;
+ANALYZE pax_test.vec_agg_shapes;
+SET vec_exec.mode = on;
+SET work_mem = '1GB';
+SET optimizer = on;
+EXPLAIN (COSTS OFF)
+SELECT regionid, sum(advengineid), count(*) AS c, avg(resolutionwidth),
+       count(DISTINCT userid)
+FROM pax_test.vec_agg_shapes GROUP BY regionid ORDER BY c DESC LIMIT 4;
+                                          QUERY PLAN                                           
+-----------------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: (count(*))
+         ->  Limit
+               ->  Sort
+                     Sort Key: (count(*)) DESC
+                     ->  Finalize HashAggregate
+                           Group Key: regionid
+                           ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                 Hash Key: regionid
+                                 ->  Custom Scan (Vectorized Region) on vec_agg_shapes
+                                       Operators: VecScan(pax) -> VecHashAgg(sum, count, avg)
+                                       Boundary: group keys and stock partial aggregate states
+ Optimizer: GPORCA
+(14 rows)
+
+SELECT regionid, sum(advengineid), count(*) AS c, avg(resolutionwidth),
+       count(DISTINCT userid)
+FROM pax_test.vec_agg_shapes GROUP BY regionid ORDER BY c DESC, regionid LIMIT 4;
+ regionid | sum |  c  |         avg          | count 
+----------+-----+-----+----------------------+-------
+        1 | 429 | 429 | 801.9953379953379953 |   429
+        2 | 429 | 429 | 802.0046620046620047 |   429
+        3 | 429 | 429 | 802.0023310023310023 |   429
+        4 | 429 | 429 | 802.0000000000000000 |   429
+(4 rows)
+
+SET optimizer = off;
+EXPLAIN (COSTS OFF)
+SELECT userid, searchphrase, count(*) AS c FROM pax_test.vec_agg_shapes
+GROUP BY userid, searchphrase ORDER BY c DESC LIMIT 4;
+                                   QUERY PLAN                                    
+---------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: (count(*))
+         ->  Limit
+               ->  Sort
+                     Sort Key: (count(*)) DESC
+                     ->  Custom Scan (Vectorized Region) on vec_agg_shapes
+                           Operators: VecScan(pax) -> VecHashAgg(count)
+                           Boundary: group keys and stock final aggregate states
+ Optimizer: Postgres query optimizer
+(10 rows)
+
+SELECT userid, searchphrase, count(*) AS c FROM pax_test.vec_agg_shapes
+GROUP BY userid, searchphrase ORDER BY c DESC, userid, searchphrase LIMIT 4;
+ userid | searchphrase | c 
+--------+--------------+---
+      0 |              | 3
+      5 |              | 3
+     10 |              | 3
+     15 |              | 3
+(4 rows)
+
+EXPLAIN (COSTS OFF)
+SELECT userid, searchphrase, count(*) FROM pax_test.vec_agg_shapes
+GROUP BY userid, searchphrase LIMIT 4;
+                                QUERY PLAN                                 
+---------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Limit
+               ->  Custom Scan (Vectorized Region) on vec_agg_shapes
+                     Operators: VecScan(pax) -> VecHashAgg(count)
+                     Boundary: group keys and stock final aggregate states
+ Optimizer: Postgres query optimizer
+(7 rows)
+
+SELECT userid, searchphrase, count(*) FROM pax_test.vec_agg_shapes
+GROUP BY userid, searchphrase ORDER BY userid, searchphrase LIMIT 4;
+ userid | searchphrase | count 
+--------+--------------+-------
+      0 |              |     3
+      1 | phrase-1     |     1
+      1 | phrase-17    |     1
+      1 | phrase-9     |     1
+(4 rows)
+
+EXPLAIN (COSTS OFF)
+SELECT userid, extract(minute FROM eventtime) AS m, searchphrase, count(*) AS c
+FROM pax_test.vec_agg_shapes GROUP BY userid, m, searchphrase
+ORDER BY c DESC LIMIT 4;
+                                   QUERY PLAN                                    
+---------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: (count(*))
+         ->  Limit
+               ->  Sort
+                     Sort Key: (count(*)) DESC
+                     ->  Custom Scan (Vectorized Region) on vec_agg_shapes
+                           Operators: VecScan(pax) -> VecHashAgg(count)
+                           Boundary: group keys and stock final aggregate states
+ Optimizer: Postgres query optimizer
+(10 rows)
+
+SELECT userid, extract(minute FROM eventtime) AS m, searchphrase, count(*) AS c
+FROM pax_test.vec_agg_shapes GROUP BY userid, m, searchphrase
+ORDER BY c DESC, userid, m, searchphrase LIMIT 4;
+ userid | m  | searchphrase | c 
+--------+----+--------------+---
+      0 |  0 |              | 1
+      0 | 20 |              | 1
+      0 | 40 |              | 1
+      1 |  1 | phrase-1     | 1
+(4 rows)
+
+EXPLAIN (COSTS OFF)
+SELECT watchid, clientip, count(*) AS c, sum(isrefresh), avg(resolutionwidth)
+FROM pax_test.vec_agg_shapes GROUP BY watchid, clientip
+ORDER BY c DESC LIMIT 4;
+                                      QUERY PLAN                                       
+---------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: (count(*))
+         ->  Limit
+               ->  Sort
+                     Sort Key: (count(*)) DESC
+                     ->  HashAggregate
+                           Group Key: watchid, clientip
+                           ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                 Hash Key: watchid, clientip
+                                 ->  Custom Scan (Vectorized Region) on vec_agg_shapes
+                                       Operators: VecScan(pax)
+                                       Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(14 rows)
+
+SELECT watchid, clientip, count(*) AS c, sum(isrefresh), avg(resolutionwidth)
+FROM pax_test.vec_agg_shapes GROUP BY watchid, clientip
+ORDER BY c DESC, watchid, clientip LIMIT 4;
+ watchid | clientip | c | sum |         avg          
+---------+----------+---+-----+----------------------
+       1 |        1 | 1 |   0 | 801.0000000000000000
+       2 |        2 | 1 |   0 | 802.0000000000000000
+       3 |        3 | 1 |   0 | 803.0000000000000000
+       4 |        4 | 1 |   0 | 804.0000000000000000
+(4 rows)
+
+EXPLAIN (COSTS OFF)
+SELECT url, count(*) AS c FROM pax_test.vec_agg_shapes
+GROUP BY url ORDER BY c DESC LIMIT 4;
+                                      QUERY PLAN                                       
+---------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: (count(*))
+         ->  Limit
+               ->  Sort
+                     Sort Key: (count(*)) DESC
+                     ->  HashAggregate
+                           Group Key: url
+                           ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                 Hash Key: url
+                                 ->  Custom Scan (Vectorized Region) on vec_agg_shapes
+                                       Operators: VecScan(pax)
+                                       Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(14 rows)
+
+SELECT url, count(*) AS c FROM pax_test.vec_agg_shapes
+GROUP BY url ORDER BY c DESC, url LIMIT 4;
+           url            | c 
+--------------------------+---
+ https://example.com/1    | 1
+ https://example.com/10   | 1
+ https://example.com/100  | 1
+ https://example.com/1000 | 1
+(4 rows)
+
+EXPLAIN (COSTS OFF)
+SELECT 1, url, count(*) AS c FROM pax_test.vec_agg_shapes
+GROUP BY 1, url ORDER BY c DESC LIMIT 4;
+                                      QUERY PLAN                                       
+---------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: (count(*))
+         ->  Limit
+               ->  Sort
+                     Sort Key: (count(*)) DESC
+                     ->  HashAggregate
+                           Group Key: url
+                           ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                 Hash Key: url
+                                 ->  Custom Scan (Vectorized Region) on vec_agg_shapes
+                                       Operators: VecScan(pax)
+                                       Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(14 rows)
+
+SELECT 1, url, count(*) AS c FROM pax_test.vec_agg_shapes
+GROUP BY 1, url ORDER BY c DESC, url LIMIT 4;
+ ?column? |           url            | c 
+----------+--------------------------+---
+        1 | https://example.com/1    | 1
+        1 | https://example.com/10   | 1
+        1 | https://example.com/100  | 1
+        1 | https://example.com/1000 | 1
+(4 rows)
+
+EXPLAIN (COSTS OFF)
+SELECT traficsourceid, searchengineid, advengineid,
+       CASE WHEN searchengineid = 0 AND advengineid = 0 THEN referer ELSE '' END AS src,
+       url AS dst, count(*) AS pageviews
+FROM pax_test.vec_agg_shapes
+WHERE counterid = 62 AND eventdate >= '2013-07-01'
+  AND eventdate <= '2013-07-31' AND isrefresh = 0
+GROUP BY traficsourceid, searchengineid, advengineid, src, dst
+ORDER BY pageviews DESC LIMIT 4;
+                                                                                     QUERY PLAN                                                                                      
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: (count(*))
+         ->  Limit
+               ->  Sort
+                     Sort Key: (count(*)) DESC
+                     ->  HashAggregate
+                           Group Key: traficsourceid, searchengineid, advengineid, (CASE WHEN ((searchengineid = 0) AND (advengineid = 0)) THEN referer ELSE ''::text END), url
+                           ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                 Hash Key: traficsourceid, searchengineid, advengineid, (CASE WHEN ((searchengineid = 0) AND (advengineid = 0)) THEN referer ELSE ''::text END), url
+                                 ->  Custom Scan (Vectorized Region) on vec_agg_shapes
+                                       Operators: VecScan(pax) -> VecFilter
+                                       Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(14 rows)
+
+SELECT traficsourceid, searchengineid, advengineid,
+       CASE WHEN searchengineid = 0 AND advengineid = 0 THEN referer ELSE '' END AS src,
+       url AS dst, count(*) AS pageviews
+FROM pax_test.vec_agg_shapes
+WHERE counterid = 62 AND eventdate >= '2013-07-01'
+  AND eventdate <= '2013-07-31' AND isrefresh = 0
+GROUP BY traficsourceid, searchengineid, advengineid, src, dst
+ORDER BY pageviews DESC, traficsourceid, searchengineid, advengineid, src, dst
+LIMIT 4;
+ traficsourceid | searchengineid | advengineid |     src     |           dst            | pageviews 
+----------------+----------------+-------------+-------------+--------------------------+-----------
+              0 |              0 |           0 | example.com | https://example.com/1008 |         1
+              0 |              0 |           0 | example.com | https://example.com/1020 |         1
+              0 |              0 |           0 | example.com | https://example.com/1032 |         1
+              0 |              0 |           0 | example.com | https://example.com/1044 |         1
+(4 rows)
+
+RESET work_mem;
+DROP TABLE pax_test.vec_agg_shapes;
+RESET timezone;

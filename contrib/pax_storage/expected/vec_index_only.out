@@ -1,0 +1,162 @@
+SET client_min_messages = WARNING;
+SET timezone = 'UTC';
+CREATE TABLE pax_test.vec_index_only (
+  id int4,
+  event_time timestamp,
+  phrase text
+) USING pax DISTRIBUTED BY (id);
+INSERT INTO pax_test.vec_index_only
+SELECT i, timestamp '2024-01-01 00:00:00' + i * interval '1 second',
+       CASE WHEN i % 5 = 0 THEN '' ELSE chr(96 + i % 5) END
+FROM generate_series(1, 20) i;
+CREATE INDEX vec_index_only_time_phrase_idx
+ON pax_test.vec_index_only (event_time, phrase);
+CREATE INDEX vec_index_only_phrase_idx
+ON pax_test.vec_index_only (phrase);
+CREATE INDEX vec_index_only_nonempty_time_phrase_idx
+ON pax_test.vec_index_only (event_time, phrase) WHERE phrase <> '';
+CREATE INDEX vec_index_only_nonempty_phrase_idx
+ON pax_test.vec_index_only (phrase) WHERE phrase <> '';
+ANALYZE pax_test.vec_index_only;
+SET optimizer = off;
+SET enable_seqscan = off;
+EXPLAIN (COSTS OFF)
+SELECT phrase FROM pax_test.vec_index_only
+WHERE phrase <> '' ORDER BY event_time LIMIT 3;
+                                            QUERY PLAN                                             
+---------------------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: event_time
+         ->  Limit
+               ->  Index Only Scan using vec_index_only_nonempty_time_phrase_idx on vec_index_only
+ Optimizer: Postgres query optimizer
+(6 rows)
+
+EXPLAIN (COSTS OFF)
+SELECT phrase FROM pax_test.vec_index_only
+WHERE phrase <> '' ORDER BY phrase LIMIT 3;
+                                          QUERY PLAN                                          
+----------------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: phrase
+         ->  Limit
+               ->  Index Only Scan using vec_index_only_nonempty_phrase_idx on vec_index_only
+ Optimizer: Postgres query optimizer
+(6 rows)
+
+EXPLAIN (COSTS OFF)
+SELECT phrase FROM pax_test.vec_index_only
+WHERE phrase <> '' ORDER BY event_time, phrase LIMIT 3;
+                                            QUERY PLAN                                             
+---------------------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: event_time, phrase
+         ->  Limit
+               ->  Index Only Scan using vec_index_only_nonempty_time_phrase_idx on vec_index_only
+ Optimizer: Postgres query optimizer
+(6 rows)
+
+EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)
+SELECT phrase FROM pax_test.vec_index_only
+WHERE phrase <> '' ORDER BY phrase LIMIT 3;
+                                                      QUERY PLAN                                                      
+----------------------------------------------------------------------------------------------------------------------
+ Limit (actual rows=3 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+         Merge Key: phrase
+         ->  Limit (actual rows=3 loops=1)
+               ->  Index Only Scan using vec_index_only_nonempty_phrase_idx on vec_index_only (actual rows=3 loops=1)
+                     Heap Fetches: 0
+ Optimizer: Postgres query optimizer
+(7 rows)
+
+SELECT phrase FROM pax_test.vec_index_only
+WHERE phrase <> '' ORDER BY event_time LIMIT 3;
+ phrase 
+--------
+ a
+ b
+ c
+(3 rows)
+
+EXPLAIN (COSTS OFF)
+SELECT phrase FROM pax_test.vec_index_only
+WHERE phrase > '' ORDER BY phrase LIMIT 3;
+                                     QUERY PLAN                                      
+-------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: phrase
+         ->  Limit
+               ->  Index Only Scan using vec_index_only_phrase_idx on vec_index_only
+                     Index Cond: (phrase > ''::text)
+ Optimizer: Postgres query optimizer
+(7 rows)
+
+SET optimizer = on;
+EXPLAIN (COSTS OFF)
+SELECT phrase FROM pax_test.vec_index_only
+WHERE phrase > '' ORDER BY phrase LIMIT 3;
+                                     QUERY PLAN                                      
+-------------------------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: phrase
+         ->  Limit
+               ->  Index Only Scan using vec_index_only_phrase_idx on vec_index_only
+                     Index Cond: (phrase > ''::text)
+ Optimizer: GPORCA
+(7 rows)
+
+EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)
+SELECT phrase FROM pax_test.vec_index_only
+WHERE phrase > '' ORDER BY phrase LIMIT 3;
+                                                 QUERY PLAN                                                  
+-------------------------------------------------------------------------------------------------------------
+ Limit (actual rows=3 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual rows=3 loops=1)
+         Merge Key: phrase
+         ->  Limit (actual rows=3 loops=1)
+               ->  Index Only Scan using vec_index_only_phrase_idx on vec_index_only (actual rows=3 loops=1)
+                     Index Cond: (phrase > ''::text)
+                     Heap Fetches: 0
+ Optimizer: GPORCA
+(8 rows)
+
+SET optimizer = off;
+BEGIN;
+DELETE FROM pax_test.vec_index_only WHERE phrase = 'a';
+SELECT phrase FROM pax_test.vec_index_only
+WHERE phrase <> '' ORDER BY phrase LIMIT 3;
+ phrase 
+--------
+ b
+ b
+ b
+(3 rows)
+
+ROLLBACK;
+SELECT phrase FROM pax_test.vec_index_only
+WHERE phrase <> '' ORDER BY phrase LIMIT 3;
+ phrase 
+--------
+ a
+ a
+ a
+(3 rows)
+
+DELETE FROM pax_test.vec_index_only WHERE phrase = 'a';
+SELECT phrase FROM pax_test.vec_index_only
+WHERE phrase <> '' ORDER BY phrase LIMIT 3;
+ phrase 
+--------
+ b
+ b
+ b
+(3 rows)
+
+DROP TABLE pax_test.vec_index_only;
+RESET timezone;

@@ -1,0 +1,10 @@
+Linux 113939294i 7.0.0-44-generic #44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2 x86_64 x86_64 x86_64 GNU/Linux
+cmake version 3.28.3
+g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+odyssey 1.7.0-rc1 (git e9f620f) release +pam +ldap -systemd -prom
+compiled by gcc-13.3.0, 64-bit
+09dbf7cc0e4aa0ca56a3ef2ea6194d335741f272
+717cf92d970bae3e2803abaacf987345cfb01a2b
+3221d03fc546a290c01b6a511068f7d8bc148365
+liburing-2.12
+PostgreSQL 16.9

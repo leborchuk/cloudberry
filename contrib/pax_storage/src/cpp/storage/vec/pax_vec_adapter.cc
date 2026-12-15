@@ -32,11 +32,12 @@
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-but-set-variable"
 
-extern "C" {
-#include "utils/tuptable_vec.h"  // for vec tuple
-}
-
 #pragma GCC diagnostic pop
+
+extern "C" {
+#include "utils/date.h"
+#include "utils/timestamp.h"
+}
 
 #include "comm/vec_numeric.h"
 #ifdef BUILD_RB_RET_DICT
@@ -47,12 +48,32 @@ extern "C" {
 #include "storage/pax_itemptr.h"
 #include "storage/vec/arrow_wrapper.h"
 #include "storage/vec/pax_vec_comm.h"
-#include "storage/vec_parallel_common.h"
 
 namespace pax {
 
 #define DECIMAL_BUFFER_SIZE 16
 #define DECIMAL_BUFFER_BITS 128
+#define PAX_ARROW_EPOCH_DELTA_DAYS \
+  ((int32)(POSTGRES_EPOCH_JDATE - UNIX_EPOCH_JDATE))
+#define PAX_ARROW_EPOCH_DELTA_USECS \
+  (((int64)PAX_ARROW_EPOCH_DELTA_DAYS) * USECS_PER_DAY)
+
+static void ConvertTemporalBuffer(Oid pg_typid, int64 rows,
+                                  const std::shared_ptr<arrow::Buffer> &buffer) {
+  if (buffer == nullptr) return;
+  if (pg_typid == DATEOID) {
+    auto values = reinterpret_cast<int32 *>(const_cast<uint8 *>(buffer->data()));
+    for (int64 i = 0; i < rows; i++) {
+      if (!DATE_NOT_FINITE(values[i])) values[i] += PAX_ARROW_EPOCH_DELTA_DAYS;
+    }
+  } else if (pg_typid == TIMESTAMPOID || pg_typid == TIMESTAMPTZOID) {
+    auto values = reinterpret_cast<int64 *>(const_cast<uint8 *>(buffer->data()));
+    for (int64 i = 0; i < rows; i++) {
+      if (!TIMESTAMP_IS_NOBEGIN(values[i]) && !TIMESTAMP_IS_NOEND(values[i]))
+        values[i] += PAX_ARROW_EPOCH_DELTA_USECS;
+    }
+  }
+}
 
 int VecAdapter::GetMaxBatchSizeFromStr(char *max_batch_size_str,
                                        int default_value) {
@@ -342,7 +363,7 @@ static void ConvSchemaAndDataToVec(
       std::shared_ptr<arrow::Buffer> arrow_null_buffer;
       std::shared_ptr<arrow::DataType> data_type;
 
-      data_type = arrow::numeric128();
+      data_type = arrow::decimal128(38, 0);
 
       auto arrow_buffers = ConvToVecBuffer(vec_batch_buffer);
       arrow_buffer = std::get<0>(arrow_buffers);
@@ -357,7 +378,7 @@ static void ConvSchemaAndDataToVec(
               data_type, all_nums_of_row,
               {arrow_null_buffer, arrow_buffer},  // 16bytes array
               vec_batch_buffer->null_counts);
-      auto array = std::make_shared<arrow::Numeric128Array>(decimal_array_data);
+      auto array = std::make_shared<arrow::Decimal128Array>(decimal_array_data);
 
       array_vector.emplace_back(array);
       field_names.emplace_back(field_name);
@@ -432,12 +453,12 @@ VecAdapter::~VecAdapter() {
   }
 }
 
-void VecAdapter::SetDataSource(std::shared_ptr<PaxColumns> columns, int group_base_offset) {
+void VecAdapter::SetDataSource(PaxColumns *columns, int group_base_offset) {
   Assert(columns);
   Assert(group_base_offset >= 0);
   Assert(group_base_offset < static_cast<int>(PAX_MAX_NUM_TUPLES_PER_FILE));
 
-  process_columns_ = std::move(columns);
+  process_columns_ = columns;
   group_base_offset_ = group_base_offset;
   current_index_ = 0;
   cached_batch_lens_ = 0;
@@ -470,8 +491,8 @@ int VecAdapter::AppendToVecBuffer() {
   Assert(current_index_ == 0);
   std::tie(number_of_append, current_index_) =
       porc_vec_format
-          ? AppendPorcVecFormat(process_columns_.get())
-          : AppendPorcFormat(process_columns_.get(), 0, total_rows);
+          ? AppendPorcVecFormat(process_columns_)
+          : AppendPorcFormat(process_columns_, 0, total_rows);
   Assert(number_of_append <= total_rows);
 
   // In this time cached_batch_lens_ always be 0
@@ -675,12 +696,6 @@ void VecAdapter::FillMissColumn(int index) {
         vec_data_buffer->Set(BlockBuffer::Alloc0<char>(align_size),
                              align_size);
         for (size_t i = 0; i < cached_batch_lens_; i++) {
-          // In vec, bpchar not allow store empty char after the actual
-          // characters
-          if (column_type_kind ==
-              pax::porc::proto::Type_Kind::Type_Kind_BPCHAR) {
-            read_len = bpchartruelen(read_data, read_len);
-          }
           vec_data_buffer->Write(read_data, read_len);
           vec_data_buffer->Brush(read_len);
           offset_buffer->Write(i * read_len);
@@ -696,181 +711,6 @@ void VecAdapter::FillMissColumn(int index) {
       CBDB_RAISE(cbdb::CException::kExTypeInvalid,
                  fmt("Invalid porc [type=%d]", column_type_kind));
   }
-}
-
-size_t VecAdapter::FlushVecBuffer(TupleTableSlot *slot) {
-  // when visibility map is enabled, all rows of a vec batch may be filtered
-  // out. this time cached_batch_length is 0
-  if (cached_batch_lens_ == 0) {
-    return 0;
-  }
-
-  std::vector<std::shared_ptr<arrow::Field>> schema_types;
-  arrow::ArrayVector array_vector;
-  std::vector<std::string> field_names;
-  VecTupleTableSlot *vslot = nullptr;
-  VecBatchBuffer *vec_batch_buffer = nullptr;
-  PaxColumns *columns = nullptr;
-
-  TupleDesc target_desc;
-
-  // column size from current pax columns(which is same size with disk stored)
-  // may not equal with `rel_tuple_desc_->natts`, but must LE with
-  // `rel_tuple_desc_->natts`
-  size_t column_size = 0;
-  size_t rc = 0;
-
-  columns = process_columns_.get();
-  Assert(columns);
-
-  vslot = VECSLOT(slot);
-  Assert(vslot);
-
-  target_desc = slot->tts_tupleDescriptor;
-  column_size = columns->GetColumns();
-
-  Assert(column_size <= (size_t)rel_tuple_desc_->natts);
-
-  // Vec executor is different with cbdb executor
-  // if select single column in multi column defined relation
-  // then `target_desc->natts` will be one, rather then actually column
-  // numbers So we need use `rel_tuple_desc_` which own full relation tuple
-  // desc to fill target arrow data
-  for (size_t index = 0; index < column_size; index++) {
-    auto attr = &rel_tuple_desc_->attrs[index];
-    char *column_name = NameStr(attr->attname);
-
-    if ((*columns)[index] == nullptr || attr->attisdropped) {
-      continue;
-    }
-
-    vec_batch_buffer = &vec_cache_buffer_[index];
-
-    ConvSchemaAndDataToVec(attr->atttypid, column_name, cached_batch_lens_,
-                           vec_batch_buffer, schema_types, array_vector,
-                           field_names);
-    vec_batch_buffer->Reset();
-  }
-
-  Assert(schema_types.size() <= (size_t)target_desc->natts);
-
-  // The reason why use we can put null column into `target_desc` is that
-  // this situation will only happen when the column is missing in disk.
-  // `add column` will make this happen
-  // for example
-  // 1. CREATE TABLE aa(a int4, b int4) using pax;
-  // 2. insert into aa values(...);    // it will generate pax file1 with
-  // column a,b
-  // 3. alter table aa add c int4;
-  // 4. insert into aa values(...);    // it will generate pax file2 with
-  // column a,b,c
-  // 5. select * from aa;
-  //
-  // In step5, file1 missing the column c, `schema_types.size()` is 2.
-  // So we need full null in it. But in file2, `schema_types.size()` is 3,
-  // so do nothing.
-  //
-  // Notice that: `drop column` will not effect this logic. Because we already
-  // deal the `drop column` above(using the relation tuple desc filter the
-  // column).
-  //
-  // A example about `drop column` + `add column`:
-  // 1. CREATE TABLE aa(a int4, b int4) using pax;
-  // 2. insert into aa values(...);    // it will generate pax file1 with
-  // column a,b
-  // 3. alter table aa drop b;
-  // 4. alter table aa add c int4;
-  // 5. insert into aa values(...);    // it will generate pax file2 with
-  // column a,c
-  // 6. select * from aa; // need column a + column c
-  //
-  // In step6, file 1 missing the column c, column b in file1 will be filter
-  // by `attisdropped` so `schema_types.size()` is 1, we need full null in it.
-  // But in file2, `schema_types.size()` is 3, so do nothing.
-  auto natts = build_ctid_ ? target_desc->natts - 1 : target_desc->natts;
-
-  // TODO(gongxun): should fill the missing column at here to reduce the
-  // unnessary fill
-  for (size_t index = schema_types.size(); index < (size_t)natts; index++) {
-    auto attr = &target_desc->attrs[index];
-    char *column_name = NameStr(attr->attname);
-    size_t index_in_rel;
-
-    // attrs is order by column index, so we can start from the last index
-    for (index_in_rel = index; index_in_rel < (size_t)rel_tuple_desc_->natts;
-         index_in_rel++) {
-      if (strcmp(column_name,
-                 NameStr(rel_tuple_desc_->attrs[index_in_rel].attname)) == 0) {
-        FillMissColumn(index_in_rel);
-        vec_batch_buffer = &vec_cache_buffer_[index_in_rel];
-
-        ConvSchemaAndDataToVec(attr->atttypid, column_name, cached_batch_lens_,
-                               vec_batch_buffer, schema_types, array_vector,
-                               field_names);
-        vec_batch_buffer->Reset();
-        break;
-      }
-    }
-
-    // must the missing column found in relation tuple desc
-    CBDB_CHECK(index_in_rel != (size_t)rel_tuple_desc_->natts,
-               cbdb::CException::kExTypeInvalid,
-               fmt("Fail to found missing column in TupleDesc [missing column "
-                   "name=%s, index=%lu, size in desc=%d]",
-                   column_name, index, rel_tuple_desc_->natts));
-  }
-
-  Assert((int)schema_types.size() == natts);
-
-  // The CTID will be full with int64(table no(16) + block number(16) +
-  // offset(32)) The current value of CTID is accurate, But we cannot get the
-  // row data through this CTID. For vectorization, we need to assign CTID
-  // datas to the last column of target_list
-  if (build_ctid_) {
-    Assert((int)schema_types.size() == target_desc->natts - 1);
-    VecBatchBuffer ctid_batch_buffer;
-
-    FullWithCTID(slot, &ctid_batch_buffer);
-    char *target_column_name =
-        NameStr(target_desc->attrs[target_desc->natts - 1].attname);
-
-    ConvSchemaAndDataToVec(target_desc->attrs[target_desc->natts - 1].atttypid,
-                           target_column_name, cached_batch_lens_,
-                           &ctid_batch_buffer, schema_types, array_vector,
-                           field_names);
-  }
-
-  Assert(schema_types.size() == (size_t)target_desc->natts);
-  Assert(array_vector.size() == schema_types.size());
-  Assert(field_names.size() == array_vector.size());
-
-  // `ArrowRecordBatch/ArrowSchema/ArrowArray` alloced by pax memory context.
-  // Can not possible to hold the lifecycle of these three objects in pax.
-  // It will be freed after memory context reset.
-  auto arrow_rb = (ArrowRecordBatch *)pax::PAX_NEW<ArrowRecordBatch>();
-
-  auto export_status = arrow::ExportType(
-      *arrow::struct_(std::move(schema_types)), &arrow_rb->schema);
-
-  CBDB_CHECK(export_status.ok(),
-             cbdb::CException::ExType::kExTypeArrowExportError,
-             "Fail to export arrow schema");
-
-  // Don't use the `arrow::ExportArray`
-  // Because it will cause memory leak when release call
-  // The defualt `release` method won't free the `buffers`,
-  // but can free the `private_data` (ExportedArrayPrivateData)
-  // After we replace the `release` function. the `private_data` won't be
-  // freed.
-  auto array = *arrow::StructArray::Make(std::move(array_vector), field_names);
-  arrow::ExportArrayRoot(array->data(), &arrow_rb->batch);
-
-  vslot->tts_recordbatch = arrow_rb;
-
-  rc = cached_batch_lens_;
-  cached_batch_lens_ = 0;
-
-  return rc;
 }
 
 bool VecAdapter::IsInitialized() const { return !!process_columns_; }
@@ -992,9 +832,7 @@ static inline void FillMissingVarColumn(Form_pg_attribute attr, Datum datum, siz
     // default value is storaged in pg_attrdef, the value is detoasted yet
     // before saving to attrmissing
     Assert(!VARATT_IS_EXTENDED(varlena));
-    if (attr->atttypid == BPCHAROID)
-      attlen = bpchartruelen((char *)ptr, attlen);
-    else if (attr->atttypid == NUMERICOID) {
+    if (attr->atttypid == NUMERICOID) {
       Numeric numeric;
 
       // check precision
@@ -1056,46 +894,27 @@ std::shared_ptr<arrow::Buffer> VecAdapter::FullWithCTID2(int block_num, int offs
   return buffer;
 }
 
-std::shared_ptr<arrow::RecordBatch> VecAdapter::FlushVecBuffer(int ctid_offset, PaxFragmentInterface *frag, size_t &num_rows) {
+std::shared_ptr<arrow::RecordBatch> VecAdapter::FlushVecBuffer(
+    const std::vector<int> &target_index, int block_num, size_t &num_rows) {
   arrow::ArrayVector array_vector;
-  std::shared_ptr<arrow::Buffer> data_buffer;
-  std::shared_ptr<arrow::Buffer> null_bitmap_buffer;
-  std::shared_ptr<arrow::Buffer> offset_buffer;
-  int64 null_counts;
+  std::vector<std::shared_ptr<arrow::Field>> fields;
 
   if (cached_batch_lens_ == 0) return nullptr;
 
-  auto const &target_index = frag->ScanColumns();
-  int block_num = frag->BlockNum();
-
-
-  // column size from current pax columns(which is same size with disk stored)
-  // may not equal with `rel_tuple_desc_->natts`, but must LE with
-  // `rel_tuple_desc_->natts`
-  size_t column_size = 0;
-
   auto columns = process_columns_;
   Assert(columns);
-
-  column_size = columns->GetColumns();
-
+  size_t column_size = columns->GetColumns();
   Assert(column_size <= (size_t)rel_tuple_desc_->natts);
 
-  AttrMissing *attrmiss = NULL;
-  if (rel_tuple_desc_->constr)
-    attrmiss = rel_tuple_desc_->constr->missing;
+  AttrMissing *attrmiss = nullptr;
+  if (rel_tuple_desc_->constr) attrmiss = rel_tuple_desc_->constr->missing;
 
-  // Vec executor is different with cbdb executor
-  // if select single column in multi column defined relation
-  // then `target_desc->natts` will be one, rather then actually column numbers
-  // So we need use `rel_tuple_desc_` which own full relation tuple desc
-  // to fill target arrow data
   for (auto index : target_index) {
     Assert(index >= 0 || index == SelfItemPointerAttributeNumber);
     Assert(index < rel_tuple_desc_->natts);
 
     if (unlikely(index == SelfItemPointerAttributeNumber)) {
-      auto data_buffer = FullWithCTID2(block_num, ctid_offset);
+      auto data_buffer = FullWithCTID2(block_num, 0);
       AppendColumnBuffer(array_vector, cached_batch_lens_, TIDOID, data_buffer);
       continue;
     }
@@ -1104,40 +923,41 @@ std::shared_ptr<arrow::RecordBatch> VecAdapter::FlushVecBuffer(int ctid_offset, 
     Assert(!attr->attisdropped);
 
     if (likely(index < static_cast<int>(column_size))) {
-      // normal values
       Assert((*columns)[index]);
-
-      std::tie(data_buffer, null_bitmap_buffer, offset_buffer, null_counts) =
-            ExtractBuffers(&vec_cache_buffer_[index]);
-      AppendColumnBuffer(array_vector, cached_batch_lens_, attr->atttypid, data_buffer, null_bitmap_buffer, offset_buffer);
+      auto [data_buffer, null_bitmap_buffer, offset_buffer, null_counts] =
+          ExtractBuffers(&vec_cache_buffer_[index]);
+      AppendColumnBuffer(array_vector, cached_batch_lens_, attr->atttypid,
+                         data_buffer, null_bitmap_buffer, offset_buffer);
     } else if (!attrmiss || !attrmiss[index].am_present) {
-      // all missing values are null
-      auto null_array = std::make_shared<arrow::NullArray>(cached_batch_lens_);
-      array_vector.emplace_back(null_array);
+      array_vector.emplace_back(
+          std::make_shared<arrow::NullArray>(cached_batch_lens_));
     } else if (attr->attbyval) {
-      // fill missing value attrmiss[index].am_value
-      // attlen should be one of 1, 2, 4, 8
       Assert(attr->attlen > 0 && attr->attlen <= 8);
       Assert(((attr->attlen - 1) & attr->attlen) == 0);
-
-      FillMissingByValColumn(attr, attrmiss[index].am_value, cached_batch_lens_, array_vector);
+      FillMissingByValColumn(attr, attrmiss[index].am_value, cached_batch_lens_,
+                             array_vector);
     } else if (attr->attlen > 0) {
-      FillMissingFixedLenVarColumn(attr, attrmiss[index].am_value, cached_batch_lens_, array_vector);
+      FillMissingFixedLenVarColumn(attr, attrmiss[index].am_value,
+                                   cached_batch_lens_, array_vector);
     } else {
       Assert(attr->attlen == -1);
-      FillMissingVarColumn(attr, attrmiss[index].am_value, cached_batch_lens_, array_vector);
+      FillMissingVarColumn(attr, attrmiss[index].am_value, cached_batch_lens_,
+                           array_vector);
     }
   }
 
-  // `ArrowRecordBatch/ArrowSchema/ArrowArray` alloced by pax memory context.
-  // Can not possible to hold the lifecycle of these three objects in pax.
-  // It will be freed after memory context reset.
+  for (size_t i = 0; i < target_index.size(); i++) {
+    int index = target_index[i];
+    const char *name = index == SelfItemPointerAttributeNumber
+                           ? "ctid"
+                           : NameStr(rel_tuple_desc_->attrs[index].attname);
+    fields.emplace_back(arrow::field(name, array_vector[i]->type()));
+  }
 
-  auto result = arrow::RecordBatch::Make(frag->ScanSchema(), cached_batch_lens_, array_vector);
-
+  auto result = arrow::RecordBatch::Make(
+      arrow::schema(std::move(fields)), cached_batch_lens_, array_vector);
   num_rows += cached_batch_lens_;
   cached_batch_lens_ = 0;
-
   return result;
 }
 
@@ -1148,6 +968,7 @@ static void AppendColumnBuffer(arrow::ArrayVector &array_vector,
                                const std::shared_ptr<arrow::Buffer> &null_bitmap_buffer,
                                const std::shared_ptr<arrow::Buffer> &offset_buffer
                                ) {
+  ConvertTemporalBuffer(pg_typid, all_num_rows, data_buffer);
   switch (pg_typid)
   {
   case BOOLOID:
@@ -1175,7 +996,9 @@ static void AppendColumnBuffer(arrow::ArrayVector &array_vector,
   case TIMESTAMPOID:
   case TIMESTAMPTZOID: {
     Assert(offset_buffer == nullptr);
-    auto datatype = arrow::timestamp(arrow::TimeUnit::MICRO);
+    auto datatype = arrow::timestamp(
+        arrow::TimeUnit::MICRO,
+        pg_typid == TIMESTAMPTZOID ? "UTC" : "");
     std::vector<std::shared_ptr<arrow::Buffer>> list = {{null_bitmap_buffer, data_buffer}};
 
     AppendArrowArray<arrow::TimestampArray>(array_vector, datatype, all_num_rows, std::move(list));
@@ -1205,7 +1028,7 @@ static void AppendColumnBuffer(arrow::ArrayVector &array_vector,
     Assert(offset_buffer == nullptr);
 
     std::vector<std::shared_ptr<arrow::Buffer>> list = {{null_bitmap_buffer, data_buffer}};
-    AppendArrowArray<arrow::Numeric128Array>(array_vector, arrow::numeric128(), all_num_rows, std::move(list));
+    AppendArrowArray<arrow::Decimal128Array>(array_vector, arrow::decimal128(38, 0), all_num_rows, std::move(list));
     break;
   }
 

@@ -544,6 +544,17 @@ typedef struct TableAmRoutine
 											 Snapshot snapshot,
 											 bool *all_dead);
 
+	/*
+	 * Check visibility of an index entry without fetching the table tuple.
+	 * Table AMs without a heap visibility map can implement this callback to
+	 * support index-only scans. If it is not implemented, the executor uses the
+	 * visibility map and falls back to index_fetch_tuple when necessary.
+	 */
+	bool		(*index_tuple_visible) (Relation rel,
+										ItemPointer tid,
+										Snapshot snapshot,
+										bool *all_dead);
+
 	/* ------------------------------------------------------------------------
 	 * Callbacks for non-modifying operations on individual tuples
 	 * ------------------------------------------------------------------------
@@ -1506,6 +1517,12 @@ table_index_unique_check(Relation rel,
 {
 	return rel->rd_tableam->index_unique_check(rel, tid, snapshot,
 														   all_dead);
+}
+
+static inline bool
+table_index_tuple_visible(Relation rel, ItemPointer tid, Snapshot snapshot)
+{
+	return rel->rd_tableam->index_tuple_visible(rel, tid, snapshot, NULL);
 }
 
 /* ------------------------------------------------------------------------

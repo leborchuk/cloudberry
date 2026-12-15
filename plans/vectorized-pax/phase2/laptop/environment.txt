@@ -1,0 +1,14 @@
+2026-12-12T00:18:02+03:00
+Base commit: e149a986055a8a5333f5907a59b58d24f9479cbd
+Build: optimized -O2 -g -fno-omit-frame-pointer, assertions disabled
+Arrow/Parquet: 20.0.0, /tmp/cb-phase0/arrow
+Cloudberry: PostgreSQL 16.9 (Apache Cloudberry 3.0.0-devel build dev)
+Compiler: gcc Ubuntu 13.3.0-6ubuntu2~24.04.1
+Cluster: coordinator 15350, three primaries, no mirrors/standby
+Database: phase1
+shared_preload_libraries: pax,datalake_fdw,datalake_fdw_dltest
+vec_exec.engine: native
+Kernel: Linux 113939294i 7.0.0-44-generic x86_64
+CPU: 13th Gen Intel Core i7-13700H, 20 online CPUs
+Datasets: TPC-H SF10 lineitem (59,986,052 rows), ClickBench hits subset (1,000,000 rows)
+Protocol: seven same-session runs per planner/mode/query block, first discarded

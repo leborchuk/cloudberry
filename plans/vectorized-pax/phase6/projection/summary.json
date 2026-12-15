@@ -1,0 +1,12 @@
+{
+  "queries_meeting_2x": 3,
+  "load_time_ratio": 2.328185328185328,
+  "data_size_ratio": 2.382171977355406,
+  "baseline_hot_ratio": 18.03476386097834,
+  "projected_hot_ratio": 14.022692956471703,
+  "baseline_cold_ratio": 27.50376314265744,
+  "projected_cold_ratio": 21.35176232714518,
+  "baseline_combined": 13.060017712878059,
+  "projected_combined": 10.675412521391088,
+  "cold_assumption": "the measured hot speedup is also applied to the published cold time"
+}

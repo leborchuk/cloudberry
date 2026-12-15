@@ -159,9 +159,17 @@ IndexOnlyNext(IndexOnlyScanState *node)
 		 * It's worth going through this complexity to avoid needing to lock
 		 * the VM buffer, which could cause significant contention.
 		 */
-		if (!VM_ALL_VISIBLE(scandesc->heapRelation,
-							ItemPointerGetBlockNumber(tid),
-							&node->ioss_VMBuffer))
+		bool		tuple_visible;
+
+		if (scandesc->heapRelation->rd_tableam->index_tuple_visible)
+			tuple_visible = table_index_tuple_visible(scandesc->heapRelation,
+											 tid, estate->es_snapshot);
+		else
+			tuple_visible = VM_ALL_VISIBLE(scandesc->heapRelation,
+									  ItemPointerGetBlockNumber(tid),
+									  &node->ioss_VMBuffer);
+
+		if (!tuple_visible)
 		{
 			/*
 			 * Rats, we have to visit the heap to check visibility.

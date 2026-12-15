@@ -1,0 +1,388 @@
+
+distinct hits-q4 optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax
+Optimizer: Postgres query optimizer
+
+distinct hits-q4 optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax
+              Operators: VecScan(pax) -> VecAgg(count)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: Postgres query optimizer
+
+distinct hits-q4 optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax
+Optimizer: GPORCA
+
+distinct hits-q4 optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax
+              Operators: VecScan(pax) -> VecAgg(count)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: GPORCA
+
+distinct hits-q5 optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  HashAggregate
+                    Group Key: searchphrase
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: searchphrase
+                          ->  Streaming HashAggregate
+                                Group Key: searchphrase
+                                ->  Seq Scan on hits_pax
+Optimizer: Postgres query optimizer
+
+distinct hits-q5 optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  HashAggregate
+                    Group Key: searchphrase
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: searchphrase
+                          ->  Custom Scan (Vectorized Region) on hits_pax
+                                Operators: VecScan(pax) -> VecDistinct
+                                Boundary: segment-local distinct keys
+Optimizer: Postgres query optimizer
+
+distinct hits-q5 optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                    Hash Key: searchphrase
+                    ->  Seq Scan on hits_pax
+Optimizer: GPORCA
+
+distinct hits-q5 optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                    Hash Key: searchphrase
+                    ->  Custom Scan (Vectorized Region) on hits_pax
+                          Operators: VecScan(pax) -> VecDistinct
+                          Boundary: segment-local distinct keys
+Optimizer: GPORCA
+
+expression hits-length-agg optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax
+Optimizer: Postgres query optimizer
+
+expression hits-length-agg optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax
+              Operators: VecScan(pax) -> VecAgg(min, max, avg)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: Postgres query optimizer
+
+expression hits-length-agg optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax
+Optimizer: GPORCA
+
+expression hits-length-agg optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax
+              Operators: VecScan(pax) -> VecAgg(min, max, avg)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: GPORCA
+
+expression hits-length-group optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: (length(url))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (length(url))
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: length(url)
+                                      ->  Seq Scan on hits_pax
+Optimizer: Postgres query optimizer
+
+expression hits-length-group optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: (length(url))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (length(url))
+                                ->  Custom Scan (Vectorized Region) on hits_pax
+                                      Operators: VecScan(pax) -> VecHashAgg(count)
+                                      Boundary: group keys and stock partial aggregate states
+Optimizer: Postgres query optimizer
+
+expression hits-length-group optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: (length(url))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (length(url))
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: length(url)
+                                      ->  Seq Scan on hits_pax
+Optimizer: GPORCA
+
+expression hits-length-group optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: (length(url))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (length(url))
+                                ->  Custom Scan (Vectorized Region) on hits_pax
+                                      Operators: VecScan(pax) -> VecHashAgg(count)
+                                      Boundary: group keys and stock partial aggregate states
+Optimizer: GPORCA
+
+expression hits-date-group optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: (date_trunc('day'::text, eventtime))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (date_trunc('day'::text, eventtime))
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: date_trunc('day'::text, eventtime)
+                                      ->  Seq Scan on hits_pax
+Optimizer: Postgres query optimizer
+
+expression hits-date-group optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: (date_trunc('day'::text, eventtime))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (date_trunc('day'::text, eventtime))
+                                ->  Custom Scan (Vectorized Region) on hits_pax
+                                      Operators: VecScan(pax) -> VecHashAgg(count)
+                                      Boundary: group keys and stock partial aggregate states
+Optimizer: Postgres query optimizer
+
+expression hits-date-group optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: (date_trunc('day'::text, eventtime))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (date_trunc('day'::text, eventtime))
+                                ->  Seq Scan on hits_pax
+Optimizer: GPORCA
+
+expression hits-date-group optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: (date_trunc('day'::text, eventtime))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (date_trunc('day'::text, eventtime))
+                                ->  Custom Scan (Vectorized Region) on hits_pax
+                                      Operators: VecScan(pax) -> VecHashAgg(count)
+                                      Boundary: group keys and stock partial aggregate states
+Optimizer: GPORCA
+
+expression hits-regex-group optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: (regexp_replace(url, '^https?://([^/]+)/.*$'::text, '\1'::text))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (regexp_replace(url, '^https?://([^/]+)/.*$'::text, '\1'::text))
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: regexp_replace(url, '^https?://([^/]+)/.*$'::text, '\1'::text)
+                                      ->  Seq Scan on hits_pax
+Optimizer: Postgres query optimizer
+
+expression hits-regex-group optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: (regexp_replace(url, '^https?://([^/]+)/.*$'::text, '\1'::text))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (regexp_replace(url, '^https?://([^/]+)/.*$'::text, '\1'::text))
+                                ->  Custom Scan (Vectorized Region) on hits_pax
+                                      Operators: VecScan(pax) -> VecHashAgg(count)
+                                      Boundary: group keys and stock partial aggregate states
+Optimizer: Postgres query optimizer
+
+expression hits-regex-group optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: (regexp_replace(url, '^https?://([^/]+)/.*$'::text, '\1'::text))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (regexp_replace(url, '^https?://([^/]+)/.*$'::text, '\1'::text))
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: regexp_replace(url, '^https?://([^/]+)/.*$'::text, '\1'::text)
+                                      ->  Seq Scan on hits_pax
+Optimizer: GPORCA
+
+expression hits-regex-group optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: (regexp_replace(url, '^https?://([^/]+)/.*$'::text, '\1'::text))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (regexp_replace(url, '^https?://([^/]+)/.*$'::text, '\1'::text))
+                                ->  Custom Scan (Vectorized Region) on hits_pax
+                                      Operators: VecScan(pax) -> VecHashAgg(count)
+                                      Boundary: group keys and stock partial aggregate states
+Optimizer: GPORCA
+
+topk hits-length-topk optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (length(url)), watchid
+        ->  Limit
+              ->  Sort
+                    Sort Key: (length(url)) DESC, watchid
+                    ->  Seq Scan on hits_pax
+Optimizer: Postgres query optimizer
+
+topk hits-length-topk optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (length(url)), watchid
+        ->  Limit
+              ->  Sort
+                    Sort Key: (length(url)) DESC, watchid
+                    ->  Custom Scan (Vectorized Region) on hits_pax
+                          Operators: VecScan(pax) -> VecTopK
+                          Boundary: CTID late materialization; stock Sort/Limit above
+Optimizer: Postgres query optimizer
+
+topk hits-length-topk optimizer=on vec_exec.mode=off
+Result
+  ->  Limit
+        ->  Gather Motion 3:1  (slice1; segments: 3)
+              Merge Key: (length(url)), watchid
+              ->  Limit
+                    ->  Sort
+                          Sort Key: (length(url)) DESC, watchid
+                          ->  Seq Scan on hits_pax
+Optimizer: GPORCA
+
+topk hits-length-topk optimizer=on vec_exec.mode=on
+Result
+  ->  Limit
+        ->  Gather Motion 3:1  (slice1; segments: 3)
+              Merge Key: (length(url)), watchid
+              ->  Limit
+                    ->  Sort
+                          Sort Key: (length(url)) DESC, watchid
+                          ->  Custom Scan (Vectorized Region) on hits_pax
+                                Operators: VecScan(pax) -> VecTopK
+                                Boundary: CTID late materialization; stock Sort/Limit above
+Optimizer: GPORCA
+
+topk hits-date-topk optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (date_trunc('day'::text, eventtime)), watchid
+        ->  Limit
+              ->  Sort
+                    Sort Key: (date_trunc('day'::text, eventtime)) DESC, watchid
+                    ->  Seq Scan on hits_pax
+Optimizer: Postgres query optimizer
+
+topk hits-date-topk optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (date_trunc('day'::text, eventtime)), watchid
+        ->  Limit
+              ->  Sort
+                    Sort Key: (date_trunc('day'::text, eventtime)) DESC, watchid
+                    ->  Custom Scan (Vectorized Region) on hits_pax
+                          Operators: VecScan(pax) -> VecTopK
+                          Boundary: CTID late materialization; stock Sort/Limit above
+Optimizer: Postgres query optimizer
+
+topk hits-date-topk optimizer=on vec_exec.mode=off
+Result
+  ->  Limit
+        ->  Gather Motion 3:1  (slice1; segments: 3)
+              Merge Key: (date_trunc('day'::text, eventtime)), watchid
+              ->  Limit
+                    ->  Sort
+                          Sort Key: (date_trunc('day'::text, eventtime)) DESC, watchid
+                          ->  Seq Scan on hits_pax
+Optimizer: GPORCA
+
+topk hits-date-topk optimizer=on vec_exec.mode=on
+Result
+  ->  Limit
+        ->  Gather Motion 3:1  (slice1; segments: 3)
+              Merge Key: (date_trunc('day'::text, eventtime)), watchid
+              ->  Limit
+                    ->  Sort
+                          Sort Key: (date_trunc('day'::text, eventtime)) DESC, watchid
+                          ->  Custom Scan (Vectorized Region) on hits_pax
+                                Operators: VecScan(pax) -> VecTopK
+                                Boundary: CTID late materialization; stock Sort/Limit above
+Optimizer: GPORCA

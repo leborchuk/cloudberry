@@ -1,0 +1,84 @@
+SET
+SET
+SET
+SET
+                                          QUERY PLAN                                          
+----------------------------------------------------------------------------------------------
+ Finalize Aggregate (actual time=260.975..260.976 rows=1 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=235.074..260.929 rows=3 loops=1)
+         ->  Partial Aggregate (actual time=260.313..260.314 rows=1 loops=1)
+               Buffers: shared hit=9
+               ->  Seq Scan on hits_pax_tuned (actual time=0.794..29.319 rows=337015 loops=1)
+                     Buffers: shared hit=9
+ Planning Time: 1.301 ms
+   (slice0)    Executor memory: 529K bytes.
+   (slice1)    Executor memory: 278K bytes avg x 3x(0) workers, 278K bytes max (seg0).
+ Memory used:  128000kB
+ Optimizer: Postgres query optimizer
+ Execution Time: 261.759 ms
+(12 rows)
+
+SET
+SET
+SET
+SET
+                                          QUERY PLAN                                          
+----------------------------------------------------------------------------------------------
+ Finalize Aggregate (actual time=267.240..267.242 rows=1 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=231.191..267.194 rows=3 loops=1)
+         ->  Partial Aggregate (actual time=230.627..230.628 rows=1 loops=1)
+               Buffers: shared hit=9
+               ->  Seq Scan on hits_pax_tuned (actual time=0.321..51.092 rows=337015 loops=1)
+                     Buffers: shared hit=9
+ Planning Time: 1.282 ms
+   (slice0)    Executor memory: 529K bytes.
+   (slice1)    Executor memory: 278K bytes avg x 3x(0) workers, 278K bytes max (seg0).
+ Memory used:  128000kB
+ Optimizer: Postgres query optimizer
+ Execution Time: 267.899 ms
+(12 rows)
+
+SET
+SET
+SET
+SET
+                                          QUERY PLAN                                          
+----------------------------------------------------------------------------------------------
+ Finalize Aggregate (actual time=244.402..244.403 rows=1 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=231.262..244.376 rows=3 loops=1)
+         ->  Partial Aggregate (actual time=230.706..230.707 rows=1 loops=1)
+               Buffers: shared hit=9
+               ->  Seq Scan on hits_pax_tuned (actual time=0.273..27.650 rows=337015 loops=1)
+                     Buffers: shared hit=9
+ Planning:
+   Buffers: shared hit=2
+ Planning Time: 23.397 ms
+   (slice0)    Executor memory: 530K bytes.
+   (slice1)    Executor memory: 278K bytes avg x 3x(0) workers, 278K bytes max (seg0).
+ Memory used:  128000kB
+ Optimizer: GPORCA
+ Execution Time: 244.897 ms
+(14 rows)
+
+SET
+SET
+SET
+SET
+                                          QUERY PLAN                                          
+----------------------------------------------------------------------------------------------
+ Finalize Aggregate (actual time=242.713..242.714 rows=1 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=230.904..242.685 rows=3 loops=1)
+         ->  Partial Aggregate (actual time=230.691..230.692 rows=1 loops=1)
+               Buffers: shared hit=9
+               ->  Seq Scan on hits_pax_tuned (actual time=0.267..21.556 rows=337015 loops=1)
+                     Buffers: shared hit=9
+ Planning:
+   Buffers: shared hit=2
+ Planning Time: 24.084 ms
+   (slice0)    Executor memory: 530K bytes.
+   (slice1)    Executor memory: 278K bytes avg x 3x(0) workers, 278K bytes max (seg0).
+ Memory used:  128000kB
+ Optimizer: GPORCA
+ Execution Time: 243.097 ms
+(14 rows)
+

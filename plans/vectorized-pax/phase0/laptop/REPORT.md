@@ -143,18 +143,11 @@ The PAX-specific chain is a measured hotspot, not just a code-reading inference.
 
 The ClickBench graphs again show PAX's deep row-reading chain, including `OrcGroup::ReadTuple` at 18.48% self time and `PaxCommColumn<short>::GetDatum` at 8.57%. PAX metadata/open is visible at 5.63%, consistent with small queries repeatedly opening four micro-partitions per segment. These graphs have few samples and should not be used for fine-grained ranking.
 
-### Hardware-counter observations
+### Hardware-counter limitations
 
-The counter totals below combine P-core and E-core events over each 20-query `perf stat` interval:
+The host's hybrid CPU reports separate `cpu_core` and `cpu_atom` events with different enablement times. Perf scales their displayed counts when an event is active for only part of the interval. For example, the SF10 PAX E-core cycles cover about 0.184 seconds at 1% enablement, while its task clock covers the full 15.578 seconds. Summing those values would produce invalid combined cycles, IPC, and cache-miss ratios.
 
-| Capture | Cycles | Instructions | IPC | Cache misses |
-| --- | ---: | ---: | ---: | ---: |
-| SF10 PAX | 131.68 B | 517.10 B | 3.927 | 50.14 M |
-| SF10 AOCO | 115.47 B | 524.11 B | 4.539 | 18.51 M |
-| ClickBench PAX | 2.414 B | 9.074 B | 3.758 | 0.273 M |
-| ClickBench AOCO | 1.906 B | 8.875 B | 4.656 | 0.093 M |
-
-PAX has more sampled cycles and cache misses in both comparisons, despite nearly equal SF10 end-to-end time. The counters support further attention to memory/cache behavior, but they do not attribute those misses to an individual function. Derived counter values are in [capture-summary.csv](capture-summary.csv).
+The analysis therefore keeps core and atom counters separate and marks them as scaled in [capture-summary.csv](capture-summary.csv). No combined counter ratio is used for the conclusions. Task-clock and the P-core flamegraphs still provide the timing and attribution evidence used above. The raw CSVs remain available for a future fixed-affinity, unscaled capture.
 
 ## Hypothesis verdicts
 

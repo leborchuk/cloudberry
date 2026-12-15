@@ -1967,6 +1967,9 @@ CCostModelGPDB::CostIndexOnlyScan(CMemoryPool *mp GPOS_UNUSED,	  // mp
 	BOOL isNonBlock = CPhysicalScan::PopConvert(exprhdl.Pop())
 					->Ptabdesc()
 					->IsNonBlockTable();
+	BOOL isPAX = CPhysicalScan::PopConvert(exprhdl.Pop())
+					 ->Ptabdesc()
+					 ->RetrieveRelStorageType() == IMDRelation::ErelstoragePAX;
 
 	CDouble dIndexFilterCostUnit =
 		pcmgpdb->GetCostModelParams()
@@ -1988,9 +1991,9 @@ CCostModelGPDB::CostIndexOnlyScan(CMemoryPool *mp GPOS_UNUSED,	  // mp
 	GPOS_ASSERT(0 < dIndexScanTupCostUnit);
 	GPOS_ASSERT(0 < dIndexScanTupRandomFactor);
 
-	if (isNonBlock)
+	if (isNonBlock && !isPAX)
 	{
-		// AO(or PAX) specific costs related to index-scan/index-only-scan:
+		// AO specific costs related to index-scan/index-only-scan:
 		//
 		//   * AO tables have a variable block size layout on disk (e.g. batch
 		//     insert creates larger block than single row insert). However,

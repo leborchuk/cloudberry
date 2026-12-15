@@ -1,0 +1,35 @@
+sample=1
+hits-narrow rows=83856 digest=fbb2454f61ef7df9 groups=1 scan_ns_per_row=4.92
+hits-wide rows=83856 digest=a853cb5e9a21e56c groups=1 scan_ns_per_row=7.23
+mixed-wide rows=12000 digest=2d43db73bdd46ff9 groups=1 scan_ns_per_row=9.00
+mixed-deletes rows=10444 digest=e629a6ae821b2ba5 groups=1 scan_ns_per_row=9.41
+sample=2
+hits-narrow rows=83856 digest=fbb2454f61ef7df9 groups=1 scan_ns_per_row=4.97
+hits-wide rows=83856 digest=a853cb5e9a21e56c groups=1 scan_ns_per_row=7.13
+mixed-wide rows=12000 digest=2d43db73bdd46ff9 groups=1 scan_ns_per_row=7.66
+mixed-deletes rows=10444 digest=e629a6ae821b2ba5 groups=1 scan_ns_per_row=12.13
+sample=3
+hits-narrow rows=83856 digest=fbb2454f61ef7df9 groups=1 scan_ns_per_row=5.02
+hits-wide rows=83856 digest=a853cb5e9a21e56c groups=1 scan_ns_per_row=7.14
+mixed-wide rows=12000 digest=2d43db73bdd46ff9 groups=1 scan_ns_per_row=9.55
+mixed-deletes rows=10444 digest=e629a6ae821b2ba5 groups=1 scan_ns_per_row=10.25
+sample=4
+hits-narrow rows=83856 digest=fbb2454f61ef7df9 groups=1 scan_ns_per_row=4.70
+hits-wide rows=83856 digest=a853cb5e9a21e56c groups=1 scan_ns_per_row=7.23
+mixed-wide rows=12000 digest=2d43db73bdd46ff9 groups=1 scan_ns_per_row=8.82
+mixed-deletes rows=10444 digest=e629a6ae821b2ba5 groups=1 scan_ns_per_row=10.67
+sample=5
+hits-narrow rows=83856 digest=fbb2454f61ef7df9 groups=1 scan_ns_per_row=5.14
+hits-wide rows=83856 digest=a853cb5e9a21e56c groups=1 scan_ns_per_row=7.37
+mixed-wide rows=12000 digest=2d43db73bdd46ff9 groups=1 scan_ns_per_row=8.79
+mixed-deletes rows=10444 digest=e629a6ae821b2ba5 groups=1 scan_ns_per_row=11.15
+sample=6
+hits-narrow rows=83856 digest=fbb2454f61ef7df9 groups=1 scan_ns_per_row=5.05
+hits-wide rows=83856 digest=a853cb5e9a21e56c groups=1 scan_ns_per_row=7.07
+mixed-wide rows=12000 digest=2d43db73bdd46ff9 groups=1 scan_ns_per_row=11.74
+mixed-deletes rows=10444 digest=e629a6ae821b2ba5 groups=1 scan_ns_per_row=15.93
+sample=7
+hits-narrow rows=83856 digest=fbb2454f61ef7df9 groups=1 scan_ns_per_row=5.90
+hits-wide rows=83856 digest=a853cb5e9a21e56c groups=1 scan_ns_per_row=7.87
+mixed-wide rows=12000 digest=2d43db73bdd46ff9 groups=1 scan_ns_per_row=8.85
+mixed-deletes rows=10444 digest=e629a6ae821b2ba5 groups=1 scan_ns_per_row=10.47

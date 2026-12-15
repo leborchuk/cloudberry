@@ -753,6 +753,9 @@ with_icu
 enable_thread_safety
 INCLUDES
 enable_datalake_fdw
+enable_vec_exec
+ARROW_LIBS
+ARROW_CFLAGS
 enable_pax
 CMAKE
 ZSTD_LIBS
@@ -920,6 +923,7 @@ enable_ic_udp2
 enable_ic_proxy
 enable_preload_ic_module
 enable_pax
+enable_vec_exec
 enable_datalake_fdw
 enable_thread_safety
 with_icu
@@ -980,6 +984,8 @@ PROTOBUF_CFLAGS
 PROTOBUF_LIBS
 ZSTD_CFLAGS
 ZSTD_LIBS
+ARROW_CFLAGS
+ARROW_LIBS
 ICU_CFLAGS
 ICU_LIBS
 XML2_CONFIG
@@ -1644,6 +1650,8 @@ Optional Features:
   --disable-preload-ic-module
                           disable preload interconnect module
   --enable-pax            enable PAX support
+  --enable-vec-exec       build the vectorized PAX executor (requires Apache
+                          Arrow)
   --enable-datalake-fdw   build with Apache Iceberg lake table support
   --disable-thread-safety disable thread-safety in client libraries
   --enable-openssl-redirect
@@ -1737,6 +1745,9 @@ Some influential environment variables:
               linker flags for PROTOBUF, overriding pkg-config
   ZSTD_CFLAGS C compiler flags for ZSTD, overriding pkg-config
   ZSTD_LIBS   linker flags for ZSTD, overriding pkg-config
+  ARROW_CFLAGS
+              C compiler flags for ARROW, overriding pkg-config
+  ARROW_LIBS  linker flags for ARROW, overriding pkg-config
   ICU_CFLAGS  C compiler flags for ICU, overriding pkg-config
   ICU_LIBS    linker flags for ICU, overriding pkg-config
   XML2_CONFIG path to xml2-config utility
@@ -10089,6 +10100,120 @@ else
   { $as_echo "$as_me:${as_lineno-$LINENO}: result: checking whether to build with PAX support ... no" >&5
 $as_echo "checking whether to build with PAX support ... no" >&6; }
 fi
+
+
+#
+# Vectorized execution support
+#
+
+
+# Check whether --enable-vec-exec was given.
+if test "${enable_vec_exec+set}" = set; then :
+  enableval=$enable_vec_exec;
+  case $enableval in
+    yes)
+      :
+      ;;
+    no)
+      :
+      ;;
+    *)
+      as_fn_error $? "no argument expected for --enable-vec-exec option" "$LINENO" 5
+      ;;
+  esac
+
+else
+  enable_vec_exec=no
+
+fi
+
+
+if test "$enable_vec_exec" = yes; then
+  if test "$enable_pax" != yes; then
+    as_fn_error $? "vectorized execution requires --enable-pax" "$LINENO" 5
+  fi
+
+pkg_failed=no
+{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for arrow" >&5
+$as_echo_n "checking for arrow... " >&6; }
+
+if test -n "$ARROW_CFLAGS"; then
+    pkg_cv_ARROW_CFLAGS="$ARROW_CFLAGS"
+ elif test -n "$PKG_CONFIG"; then
+    if test -n "$PKG_CONFIG" && \
+    { { $as_echo "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"arrow\""; } >&5
+  ($PKG_CONFIG --exists --print-errors "arrow") 2>&5
+  ac_status=$?
+  $as_echo "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
+  test $ac_status = 0; }; then
+  pkg_cv_ARROW_CFLAGS=`$PKG_CONFIG --cflags "arrow" 2>/dev/null`
+		      test "x$?" != "x0" && pkg_failed=yes
+else
+  pkg_failed=yes
+fi
+ else
+    pkg_failed=untried
+fi
+if test -n "$ARROW_LIBS"; then
+    pkg_cv_ARROW_LIBS="$ARROW_LIBS"
+ elif test -n "$PKG_CONFIG"; then
+    if test -n "$PKG_CONFIG" && \
+    { { $as_echo "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"arrow\""; } >&5
+  ($PKG_CONFIG --exists --print-errors "arrow") 2>&5
+  ac_status=$?
+  $as_echo "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
+  test $ac_status = 0; }; then
+  pkg_cv_ARROW_LIBS=`$PKG_CONFIG --libs "arrow" 2>/dev/null`
+		      test "x$?" != "x0" && pkg_failed=yes
+else
+  pkg_failed=yes
+fi
+ else
+    pkg_failed=untried
+fi
+
+
+
+if test $pkg_failed = yes; then
+        { $as_echo "$as_me:${as_lineno-$LINENO}: result: no" >&5
+$as_echo "no" >&6; }
+
+if $PKG_CONFIG --atleast-pkgconfig-version 0.20; then
+        _pkg_short_errors_supported=yes
+else
+        _pkg_short_errors_supported=no
+fi
+        if test $_pkg_short_errors_supported = yes; then
+	        ARROW_PKG_ERRORS=`$PKG_CONFIG --short-errors --print-errors --cflags --libs "arrow" 2>&1`
+        else
+	        ARROW_PKG_ERRORS=`$PKG_CONFIG --print-errors --cflags --libs "arrow" 2>&1`
+        fi
+	# Put the nasty error message in config.log where it belongs
+	echo "$ARROW_PKG_ERRORS" >&5
+
+
+    as_fn_error $? "Apache Arrow C++ is required for --enable-vec-exec" "$LINENO" 5
+
+elif test $pkg_failed = untried; then
+        { $as_echo "$as_me:${as_lineno-$LINENO}: result: no" >&5
+$as_echo "no" >&6; }
+
+    as_fn_error $? "Apache Arrow C++ is required for --enable-vec-exec" "$LINENO" 5
+
+else
+	ARROW_CFLAGS=$pkg_cv_ARROW_CFLAGS
+	ARROW_LIBS=$pkg_cv_ARROW_LIBS
+        { $as_echo "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+$as_echo "yes" >&6; }
+
+
+$as_echo "#define USE_VECTORIZATION 1" >>confdefs.h
+
+
+fi
+fi
+{ $as_echo "$as_me:${as_lineno-$LINENO}: result: checking whether to build with vectorized execution ... $enable_vec_exec" >&5
+$as_echo "checking whether to build with vectorized execution ... $enable_vec_exec" >&6; }
 
 
 #

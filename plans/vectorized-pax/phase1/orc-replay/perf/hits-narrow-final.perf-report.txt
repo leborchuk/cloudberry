@@ -1,0 +1,317 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 857  of event 'cpu_core/cycles/u'
+# Event count (approx.): 19859298574
+#
+# Overhead  Command   Shared Object           Symbol                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
+# ........  ........  ......................  ............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+#
+    67.47%  postgres  pax.so                  [.] pax::OrcGroup::ReadTuple(TupleTableSlot*)
+            |          
+            |--64.76%--pax::OrcGroup::ReadTuple(TupleTableSlot*)
+            |          (anonymous namespace)::replay(char const*, int, int, bool, bool, int)
+            |          orc_replay
+            |          ExecInterpExpr
+            |          ExecEvalExprSwitchContext (inlined)
+            |          ExecProject (inlined)
+            |          ExecResult
+            |          ExecProcNodeGPDB
+            |          ExecProcNode (inlined)
+            |          ExecutePlan
+            |          standard_ExecutorRun
+            |          ExecutorRun
+            |          PortalRunSelect
+            |          PortalRun
+            |          exec_simple_query
+            |          PostgresMain
+            |          BackendRun (inlined)
+            |          BackendStartup (inlined)
+            |          ServerLoop.isra.0
+            |          PostmasterMain
+            |          main
+            |          __libc_start_call_main
+            |          __libc_start_main@@GLIBC_2.34
+            |          _start
+            |          
+             --2.71%--pax::PaxColumns::GetRows() const (inlined)
+                       pax::OrcGroup::ReadTuple(TupleTableSlot*)
+                       (anonymous namespace)::replay(char const*, int, int, bool, bool, int)
+                       orc_replay
+                       ExecInterpExpr
+                       ExecEvalExprSwitchContext (inlined)
+                       ExecProject (inlined)
+                       ExecResult
+                       ExecProcNodeGPDB
+                       ExecProcNode (inlined)
+                       ExecutePlan
+                       standard_ExecutorRun
+                       ExecutorRun
+                       PortalRunSelect
+                       PortalRun
+                       exec_simple_query
+                       PostgresMain
+                       BackendRun (inlined)
+                       BackendStartup (inlined)
+                       ServerLoop.isra.0
+                       PostmasterMain
+                       main
+                       __libc_start_call_main
+                       __libc_start_main@@GLIBC_2.34
+                       _start
+
+    12.59%  postgres  pax.so                  [.] pax::OrcGroup::EnsureReadList(TupleTableSlot*)
+            |
+            ---pax::OrcGroup::EnsureReadList(TupleTableSlot*)
+               pax::OrcGroup::ReadTuple(TupleTableSlot*)
+               (anonymous namespace)::replay(char const*, int, int, bool, bool, int)
+               orc_replay
+               ExecInterpExpr
+               ExecEvalExprSwitchContext (inlined)
+               ExecProject (inlined)
+               ExecResult
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_simple_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     3.57%  postgres  pax.so                  [.] pax::OrcGroup::EnsureReadList(TupleTableSlot*)@plt
+            |
+            ---pax::OrcGroup::EnsureReadList(TupleTableSlot*)@plt
+               pax::OrcGroup::ReadTuple(TupleTableSlot*)
+               (anonymous namespace)::replay(char const*, int, int, bool, bool, int)
+               orc_replay
+               ExecInterpExpr
+               ExecEvalExprSwitchContext (inlined)
+               ExecProject (inlined)
+               ExecResult
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_simple_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     2.83%  postgres  libzstd.so.1.5.5        [.] 0x0000000000077923
+            |
+            ---0x72ab1b7bd923
+               0x72ab1b7b3aa8
+               ZSTD_decompress_usingDDict
+               ZSTD_decompress
+               pax::PaxEncodingColumn<short>::Set(std::unique_ptr<pax::DataBuffer<short>, std::default_delete<pax::DataBuffer<short> > >)
+               BuildEncodingColumn<short int> (inlined)
+               pax::OrcFormatReader::ReadStripe(unsigned long, std::vector<bool, std::allocator<bool> > const&)
+               pax::OrcReader::ReadGroup(unsigned long)
+               (anonymous namespace)::replay(char const*, int, int, bool, bool, int)
+               orc_replay
+               ExecInterpExpr
+               ExecEvalExprSwitchContext (inlined)
+               ExecProject (inlined)
+               ExecResult
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_simple_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.66%  postgres  libzstd.so.1.5.5        [.] 0x00000000000779b7
+            |
+            ---0x72ab1b7bd9b7
+               0x72ab1b7b3aa8
+               ZSTD_decompress_usingDDict
+               ZSTD_decompress
+               pax::PaxEncodingColumn<short>::Set(std::unique_ptr<pax::DataBuffer<short>, std::default_delete<pax::DataBuffer<short> > >)
+               BuildEncodingColumn<short int> (inlined)
+               pax::OrcFormatReader::ReadStripe(unsigned long, std::vector<bool, std::allocator<bool> > const&)
+               pax::OrcReader::ReadGroup(unsigned long)
+               (anonymous namespace)::replay(char const*, int, int, bool, bool, int)
+               orc_replay
+               ExecInterpExpr
+               ExecEvalExprSwitchContext (inlined)
+               ExecProject (inlined)
+               ExecResult
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_simple_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.43%  postgres  orc_replay.so           [.] (anonymous namespace)::replay(char const*, int, int, bool, bool, int)
+            |
+            ---(anonymous namespace)::replay(char const*, int, int, bool, bool, int)
+               orc_replay
+               ExecInterpExpr
+               ExecEvalExprSwitchContext (inlined)
+               ExecProject (inlined)
+               ExecResult
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_simple_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.11%  postgres  libzstd.so.1.5.5        [.] 0x000000000007792f
+            |
+            ---0x72ab1b7bd92f
+               0x72ab1b7b3aa8
+               ZSTD_decompress_usingDDict
+               ZSTD_decompress
+               pax::PaxEncodingColumn<short>::Set(std::unique_ptr<pax::DataBuffer<short>, std::default_delete<pax::DataBuffer<short> > >)
+               BuildEncodingColumn<short int> (inlined)
+               pax::OrcFormatReader::ReadStripe(unsigned long, std::vector<bool, std::allocator<bool> > const&)
+               pax::OrcReader::ReadGroup(unsigned long)
+               (anonymous namespace)::replay(char const*, int, int, bool, bool, int)
+               orc_replay
+               ExecInterpExpr
+               ExecEvalExprSwitchContext (inlined)
+               ExecProject (inlined)
+               ExecResult
+               ExecProcNodeGPDB
+               ExecProcNode (inlined)
+               ExecutePlan
+               standard_ExecutorRun
+               ExecutorRun
+               PortalRunSelect
+               PortalRun
+               exec_simple_query
+               PostgresMain
+               BackendRun (inlined)
+               BackendStartup (inlined)
+               ServerLoop.isra.0
+               PostmasterMain
+               main
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.06%  postgres  libc.so.6               [.] _int_free
+            |          
+             --0.95%--_int_free
+                       cfree@GLIBC_2.2.5
+                       google::protobuf::internal::RepeatedPtrFieldBase::DestroyProtos()
+
+     0.71%  postgres  libc.so.6               [.] malloc
+            |          
+             --0.59%--malloc
+                       operator new(unsigned long)
+
+     0.35%  postgres  libc.so.6               [.] _int_malloc
+     0.35%  postgres  libprotobuf.so.32.0.12  [.] google::protobuf::internal::InternalMetadata::CheckedDestruct()
+     0.35%  postgres  pax.so                  [.] pax::ColumnEncoding::_InternalParse(char const*, google::protobuf::internal::ParseContext*)
+     0.24%  postgres  pax.so                  [.] void google::protobuf::internal::RepeatedPtrFieldBase::MergeFromInnerLoop<google::protobuf::RepeatedPtrField<pax::porc::proto::ColumnStatistics>::TypeHandler>(void**, void**, int, int)
+     0.24%  postgres  libzstd.so.1.5.5        [.] 0x00000000000774bf
+     0.23%  postgres  libzstd.so.1.5.5        [.] 0x000000000006544d
+     0.23%  postgres  libc.so.6               [.] cfree@GLIBC_2.2.5
+     0.23%  postgres  libzstd.so.1.5.5        [.] 0x00000000000775d5
+     0.23%  postgres  pax.so                  [.] pax::OrcFormatReader::ReadStripeWithProjection(std::shared_ptr<pax::DataBuffer<char> >, pax::porc::proto::StripeInformation const&, std::vector<bool, std::allocator<bool> > const&, unsigned long)
+     0.14%  postgres  libprotobuf.so.32.0.12  [.] google::protobuf::internal::ParseContext::ParseMessage(google::protobuf::MessageLite*, char const*)
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000a5dfc
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000775c4
+     0.12%  postgres  libprotobuf.so.32.0.12  [.] memcpy@plt
+     0.12%  postgres  pax.so                  [.] pax::porc::proto::ColumnStatistics::MergeImpl(google::protobuf::Message&, google::protobuf::Message const&)@plt
+     0.12%  postgres  libstdc++.so.6.0.33     [.] __cxxabiv1::__si_class_type_info::__do_dyncast(long, __cxxabiv1::__class_type_info::__sub_kind, __cxxabiv1::__class_type_info const*, void const*, __cxxabiv1::__class_type_info const*, void const*, __cxxabiv1::__class_type_info::__dyncast_result&) const
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000775f2
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000775d9
+     0.12%  postgres  libc.so.6               [.] unlink_chunk.isra.0
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000a5ccc
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000816f7
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000776d5
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000773cd
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x0000000000077516
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x000000000006903e
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000a5cbb
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x0000000000077681
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000779ba
+     0.12%  postgres  pax.so                  [.] pax::IOUringFastIO::read(int, std::vector<pax::IORequest, std::allocator<pax::IORequest> >&, std::vector<bool, std::allocator<bool> >&)
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x000000000007767d
+     0.12%  postgres  pax.so                  [.] pax::OrcReader::ReadGroup(unsigned long)
+     0.12%  postgres  pax.so                  [.] void std::vector<std::unique_ptr<pax::PaxColumn, std::default_delete<pax::PaxColumn> >, std::allocator<std::unique_ptr<pax::PaxColumn, std::default_delete<pax::PaxColumn> > > >::_M_realloc_insert<std::unique_ptr<pax::PaxColumn, std::default_delete<pax::PaxColumn> > >(__gnu_cxx::__normal_iterator<std::unique_ptr<pax::PaxColumn, std::default_delete<pax::PaxColumn> >*, std::vector<std::unique_ptr<pax::PaxColumn, std::default_delete<pax::PaxColumn> >, std::allocator<std::unique_ptr<pax::PaxColumn, std::default_delete<pax::PaxColumn> > > > >, std::unique_ptr<pax::PaxColumn, std::default_delete<pax::PaxColumn> >&&)
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000a5ce0
+     0.12%  postgres  libprotobuf.so.32.0.12  [.] google::protobuf::internal::EpsCopyInputStream::InitFrom(google::protobuf::io::ZeroCopyInputStream*)
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000776a3
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000a5cef
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x0000000000058722
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000a5c68
+     0.12%  postgres  pax.so                  [.] pax::ColumnEncoding_Kind_IsValid(int)
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000773b9
+     0.12%  postgres  pax.so                  [.] pax::porc::proto::ColumnStatistics::MergeImpl(google::protobuf::Message&, google::protobuf::Message const&)
+     0.12%  postgres  pax.so                  [.] pax::porc::proto::Stream::Stream(google::protobuf::Arena*, bool)
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x000000000007749a
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x0000000000081418
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000773d5
+     0.12%  postgres  pax.so                  [.] pax::OrcFormatReader::ReadStripe(unsigned long, std::vector<bool, std::allocator<bool> > const&)
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x0000000000077481
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x000000000006a994
+     0.12%  postgres  pax.so                  [.] pax::stats::ColumnDataStats::MergeImpl(google::protobuf::Message&, google::protobuf::Message const&)@plt
+     0.12%  postgres  libzstd.so.1.5.5        [.] 0x00000000000774c7
+     0.11%  postgres  libzstd.so.1.5.5        [.] 0x00000000000775aa
+     0.11%  postgres  libc.so.6               [.] malloc_consolidate
+     0.11%  postgres  libstdc++.so.6.0.33     [.] malloc@plt
+     0.01%  postgres  libzstd.so.1.5.5        [.] 0x00000000000773d1
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

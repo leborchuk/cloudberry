@@ -82,10 +82,25 @@ class OrcGroup : public MicroPartitionReader::Group {
   // only a reference, owner by pax_filter
   const std::vector<int> *proj_col_index_;
 
- private:
+ protected:
+  struct ReadColumn {
+	enum class Action { kRead, kDropped, kMissing };
+	Action action;
+	size_t index;
+	PaxColumn *column;
+	const Bitmap8 *null_bitmap;
+	uint32 *null_counts;
+	enum class FixedType { kNone, kInt16, kInt32 } fixed_type;
+	const void *fixed_buffer;
+  };
+
+  void EnsureReadList(TupleTableSlot *slot);
+
   friend class tools::OrcDumpReader;
   std::vector<uint32> current_nulls_;
   std::vector<uint32 *> nulls_shuffle_;
+  TupleDesc read_list_desc_ = nullptr;
+  std::vector<ReadColumn> read_columns_;
 };
 
 class OrcVecGroup final : public OrcGroup {

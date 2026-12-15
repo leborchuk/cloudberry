@@ -1,0 +1,46 @@
+SET
+SET
+SET
+SET
+SET
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=13.978..13.981 rows=10 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=13.976..13.978 rows=10 loops=1)
+         Merge Key: (count(*))
+         ->  Limit (actual time=13.316..13.320 rows=10 loops=1)
+               ->  Sort (actual time=13.315..13.316 rows=10 loops=1)
+                     Sort Key: (count(*)) DESC
+                     Sort Method:  top-N heapsort  Memory: 75kB
+                     ->  Custom Scan (Vectorized Region) on hits_pax_tuned (actual time=11.165..11.825 rows=26945 loops=1)
+                           Operators: VecScan(pax) -> VecHashAgg(count)
+                           Boundary: group keys and stock final aggregate states
+ Planning Time: 0.361 ms
+   (slice0)    Executor memory: 124K bytes.
+   (slice1)    Executor memory: 134K bytes avg x 3x(0) workers, 134K bytes max (seg0).  Work_mem: 1K bytes max.
+ Memory used:  128000kB
+ Optimizer: Postgres query optimizer
+ Execution Time: 18.882 ms
+(16 rows)
+
+SET
+                                                        QUERY PLAN                                                        
+--------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=15.878..15.882 rows=10 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=15.877..15.879 rows=10 loops=1)
+         Merge Key: (count(*))
+         ->  Limit (actual time=15.436..15.441 rows=10 loops=1)
+               ->  Sort (actual time=15.435..15.436 rows=10 loops=1)
+                     Sort Key: (count(*)) DESC
+                     Sort Method:  top-N heapsort  Memory: 75kB
+                     ->  Custom Scan (Vectorized Region) on hits_pax_tuned (actual time=9.318..10.185 rows=26945 loops=1)
+                           Operators: VecScan(pax) -> VecHashAgg(count)
+                           Boundary: group keys and stock final aggregate states
+ Planning Time: 6.265 ms
+   (slice0)    Executor memory: 115K bytes.
+   (slice1)    Executor memory: 114K bytes avg x 3x(0) workers, 114K bytes max (seg0).  Work_mem: 1K bytes max.
+ Memory used:  128000kB
+ Optimizer: GPORCA
+ Execution Time: 19.580 ms
+(16 rows)
+

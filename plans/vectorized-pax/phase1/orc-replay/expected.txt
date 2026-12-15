@@ -1,0 +1,6 @@
+hits-narrow 83856 fbb2454f61ef7df9
+hits-wide 83856 a853cb5e9a21e56c
+mixed-wide 12000 2d43db73bdd46ff9
+mixed-deletes 10444 e629a6ae821b2ba5
+mixed-long-deletes 4023 04247a4474b15cd1
+mixed-all-deletes 0 cbf29ce484222325

@@ -49,104 +49,76 @@ OrcVecGroup::OrcVecGroup(std::unique_ptr<PaxColumns> &&pax_column,
 }
 
 std::pair<bool, size_t> OrcVecGroup::ReadTuple(TupleTableSlot *slot) {
-  int index = 0;
-  int natts = 0;
-  int column_nums = 0;
-
   Assert(pax_columns_);
-
-  auto &pax_columns = *pax_columns_;
-
   Assert(slot);
 
-  // already consumed
-  if (current_row_index_ >= pax_columns.GetRows()) {
+  auto rows = pax_columns_->GetRows();
+  if (current_row_index_ >= rows) {
     return {false, current_row_index_};
   }
 
-  natts = slot->tts_tupleDescriptor->natts;
-  column_nums = pax_columns.GetColumns();
-
   if (micro_partition_visibility_bitmap_) {
-    // skip invisible rows in micro partition
-    while (micro_partition_visibility_bitmap_->Test(row_offset_ +
+    while (current_row_index_ < rows &&
+           micro_partition_visibility_bitmap_->Test(row_offset_ +
                                                     current_row_index_)) {
-      for (index = 0; index < column_nums; index++) {
-        auto column = pax_columns[index].get();
-
-        if (!column) {
-          continue;
-        }
-        
-      }
       current_row_index_++;
     }
 
-    if (current_row_index_ >= pax_columns.GetRows()) {
+    if (current_row_index_ >= rows) {
       return {false, current_row_index_};
     }
   }
 
-  // proj_col_index_ is not empty
-  if (proj_col_index_ && !proj_col_index_->empty()) {
-    for (size_t i = 0; i < proj_col_index_->size(); i++) {
-      // filter with projection
-      index = (*proj_col_index_)[i];
-
-      // handle PAX columns number inconsistent with pg catalog natts in case
-      // data not been inserted yet or read pax file conserved before last add
-      // column DDL is done, for these cases it is normal that pg catalog schema
-      // is not match with that in PAX file.
-      if (index >= column_nums) {
-        cbdb::SlotGetMissingAttrs(slot, index, index + 1);
-        continue;
+  EnsureReadList(slot);
+  if (read_columns_.size() == 1) {
+    const auto &read_column = read_columns_.front();
+    if (read_column.action == ReadColumn::Action::kRead &&
+        read_column.fixed_type != ReadColumn::FixedType::kNone) {
+      Assert(!read_column.null_bitmap);
+      if (read_column.fixed_type == ReadColumn::FixedType::kInt16) {
+        slot->tts_values[read_column.index] = Int16GetDatum(
+            static_cast<const int16 *>(
+                read_column.fixed_buffer)[current_row_index_]);
+      } else {
+        slot->tts_values[read_column.index] = Int32GetDatum(
+            static_cast<const int32 *>(
+                read_column.fixed_buffer)[current_row_index_]);
       }
-
-      // In case column is droped, then set its value as null without reading
-      // data tuples.
-      if (unlikely(slot->tts_tupleDescriptor->attrs[index].attisdropped)) {
-        slot->tts_isnull[index] = true;
-        continue;
-      }
-
-      auto column = pax_columns[index].get();
-      Assert(column);
-
-      std::tie(slot->tts_values[index], slot->tts_isnull[index]) =
-          GetColumnDatum(column, current_row_index_);
-    }
-  } else {
-    for (index = 0; index < column_nums; index++) {
-      // Still need filter with old projection
-      // If current proj_col_index_ no build or empty
-      // It means current tuple only need return CTID
-      if (!pax_columns[index]) {
-        continue;
-      }
-
-      // In case column is droped, then set its value as null without reading
-      // data tuples.
-      if (unlikely(slot->tts_tupleDescriptor->attrs[index].attisdropped)) {
-        slot->tts_isnull[index] = true;
-        continue;
-      }
-
-      auto column = pax_columns[index].get();
-      std::tie(slot->tts_values[index], slot->tts_isnull[index]) =
-          GetColumnDatum(column, current_row_index_);
-    }
-
-    for (index = column_nums; index < natts; index++) {
-      // handle PAX columns number inconsistent with pg catalog natts in case
-      // data not been inserted yet or read pax file conserved before last add
-      // column DDL is done, for these cases it is normal that pg catalog schema
-      // is not match with that in PAX file.
-      cbdb::SlotGetMissingAttrs(slot, index, natts);
+      slot->tts_isnull[read_column.index] = false;
+      return {true, current_row_index_++};
     }
   }
 
-  current_row_index_++;
-  return {true, current_row_index_ - 1};
+  auto natts = slot->tts_tupleDescriptor->natts;
+  const bool has_projection = proj_col_index_ && !proj_col_index_->empty();
+  for (const auto &read_column : read_columns_) {
+    if (read_column.null_bitmap) continue;
+    switch (read_column.action) {
+      case ReadColumn::Action::kMissing:
+        cbdb::SlotGetMissingAttrs(
+            slot, read_column.index,
+            has_projection ? read_column.index + 1 : natts);
+        break;
+      case ReadColumn::Action::kDropped:
+        slot->tts_isnull[read_column.index] = true;
+        break;
+      case ReadColumn::Action::kRead:
+        Assert(read_column.column);
+        std::tie(slot->tts_values[read_column.index],
+                 slot->tts_isnull[read_column.index]) =
+            GetColumnDatum(read_column.column, current_row_index_);
+        break;
+    }
+  }
+  for (const auto &read_column : read_columns_) {
+    if (!read_column.null_bitmap) continue;
+    Assert(read_column.action == ReadColumn::Action::kRead);
+    Assert(read_column.column);
+    std::tie(slot->tts_values[read_column.index],
+             slot->tts_isnull[read_column.index]) =
+        GetColumnDatum(read_column.column, current_row_index_);
+  }
+  return {true, current_row_index_++};
 }
 
 bool OrcVecGroup::GetTuple(TupleTableSlot *slot, size_t row_index) {

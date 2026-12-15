@@ -1,0 +1,263 @@
+ Percent |	Source code & Disassembly of pax.so for cpu_core/cycles/u (161 samples, percent: local period)
+--------------------------------------------------------------------------------------------------------------
+         : 0      0x1649b0 <pax::OrcGroup::ReadTuple(TupleTableSlot*)>:
+    5.88 :   1649b0:        endbr64
+    0.00 :   1649b4:        pushq   %r15
+    0.00 :   1649b6:        pushq   %r14
+    0.00 :   1649b8:        pushq   %r13
+    0.00 :   1649ba:        movq    %rdi, %r13
+    0.00 :   1649bd:        pushq   %r12
+    0.00 :   1649bf:        pushq   %rbp
+    0.00 :   1649c0:        pushq   %rbx
+    6.65 :   1649c1:        movq    %rsi, %rbx
+    0.00 :   1649c4:        subq    $0x18, %rsp
+    0.00 :   1649c8:        movq    0x8(%rdi), %r15
+    0.00 :   1649cc:        movq    0xa4c95(%rip), %rbp  # 0x209668 <_DYNAMIC+0xea0>
+    0.00 :   1649d3:        movq    0x28(%rdi), %r12
+    0.00 :   1649d7:        movq    (%r15), %rax
+    0.00 :   1649da:        movq    0x88(%rax), %rax
+   10.34 :   1649e1:        cmpq    %rbp, %rax
+    0.00 :   1649e4:        jne     0x164cf8 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x348>
+    2.66 :   1649ea:        movq    0xe0(%r15), %rax
+    0.68 :   1649f1:        cmpq    %rax, %r12
+    0.00 :   1649f4:        jae     0x164b24 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x174>
+    0.00 :   1649fa:        movq    0x10(%rbx), %rax
+    0.00 :   1649fe:        cmpq    $0x0, 0x10(%r13)
+    0.65 :   164a03:        movl    (%rax), %r12d
+    0.00 :   164a06:        je      0x164b40 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x190>
+    0.00 :   164a0c:        movq    (%r15), %rcx
+    0.68 :   164a0f:        movq    0x28(%r13), %r14
+    1.94 :   164a13:        movq    0x88(%rcx), %rax
+    0.00 :   164a1a:        cmpq    %rbp, %rax
+    0.00 :   164a1d:        jne     0x164af3 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x143>
+    0.00 :   164a23:        nopl    (%rax,%rax)
+    0.08 :   164a28:        movq    0xe0(%r15), %rax
+    0.00 :   164a2f:        movq    %r14, %r8
+    0.00 :   164a32:        cmpq    %rax, %r14
+    0.00 :   164a35:        jae     0x164b08 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x158>
+    0.00 :   164a3b:        movl    0x20(%r13), %edx
+    0.60 :   164a3f:        movq    0x10(%r13), %rsi
+    2.64 :   164a43:        addl    %r8d, %edx
+    0.00 :   164a46:        movl    %edx, %eax
+    0.00 :   164a48:        shrl    $0x3, %eax
+    0.00 :   164a4b:        cmpq    0x8(%rsi), %rax
+    0.00 :   164a4f:        jae     0x164b08 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x158>
+    0.00 :   164a55:        movq    (%rsi), %rsi
+    0.00 :   164a58:        andl    $0x7, %edx
+    0.00 :   164a5b:        movzbl  (%rsi,%rax), %eax
+    1.32 :   164a5f:        btq     %rdx, %rax
+    2.95 :   164a63:        jae     0x164b08 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x158>
+    0.00 :   164a69:        movq    %r15, %rdi
+    1.32 :   164a6c:        callq   *0xb8(%rcx)
+    0.00 :   164a72:        testq   %rax, %rax
+    0.00 :   164a75:        je      0x164ce0 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x330>
+    0.08 :   164a7b:        movq    0x28(%r13), %r14
+    0.00 :   164a7f:        movq    0xa0(%r15), %rdi
+    0.00 :   164a86:        shlq    $0x2, %rax
+    0.00 :   164a8a:        xorl    %edx, %edx
+    0.00 :   164a8c:        movl    %r14d, %esi
+    0.00 :   164a8f:        movl    %r14d, %r8d
+    0.00 :   164a92:        shrl    $0x3, %esi
+    0.00 :   164a95:        andl    $0x7, %r8d
+    0.00 :   164a99:        nopl    (%rax)
+    0.00 :   164aa0:        movq    (%rdi,%rdx,2), %rcx
+    0.68 :   164aa4:        testq   %rcx, %rcx
+    0.00 :   164aa7:        je      0x164acf <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x11f>
+    0.00 :   164aa9:        movq    0x8(%rcx), %rcx
+    2.83 :   164aad:        testq   %rcx, %rcx
+    0.00 :   164ab0:        je      0x164acf <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x11f>
+    0.00 :   164ab2:        cmpq    0x8(%rcx), %rsi
+    0.00 :   164ab6:        jae     0x164ac5 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x115>
+    1.97 :   164ab8:        movq    (%rcx), %rcx
+    0.00 :   164abb:        movzbl  (%rcx,%rsi), %ecx
+    2.62 :   164abf:        btq     %r8, %rcx
+    0.75 :   164ac3:        jb      0x164acf <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x11f>
+    0.00 :   164ac5:        movq    0x50(%r13), %rcx
+    0.00 :   164ac9:        addq    %rdx, %rcx
+    0.00 :   164acc:        addl    $0x1, (%rcx)
+    0.68 :   164acf:        addq    $0x4, %rdx
+    0.67 :   164ad3:        cmpq    %rdx, %rax
+    0.00 :   164ad6:        jne     0x164aa0 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0xf0>
+    0.65 :   164ad8:        addq    $0x1, %r14
+    0.00 :   164adc:        movq    %r14, 0x28(%r13)
+    0.00 :   164ae0:        movq    (%r15), %rcx
+    0.00 :   164ae3:        movq    0x88(%rcx), %rax
+    0.00 :   164aea:        cmpq    %rbp, %rax
+    0.00 :   164aed:        je      0x164a28 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x78>
+    0.00 :   164af3:        movq    %r15, %rdi
+    0.00 :   164af6:        callq   *%rax
+    0.00 :   164af8:        movq    (%r15), %rcx
+    0.00 :   164afb:        movq    0x28(%r13), %r8
+    0.00 :   164aff:        jmp     0x164a32 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x82>
+    0.00 :   164b04:        nopl    (%rax)
+    0.00 :   164b08:        movq    0x88(%rcx), %rax
+    0.00 :   164b0f:        cmpq    %rbp, %rax
+    0.00 :   164b12:        jne     0x164d6b <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x3bb>
+    0.00 :   164b18:        movq    0xe0(%r15), %rax
+    0.00 :   164b1f:        cmpq    %rax, %r8
+    0.00 :   164b22:        jb      0x164b40 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x190>
+    0.00 :   164b24:        movq    0x28(%r13), %rdx
+    0.00 :   164b28:        xorl    %eax, %eax
+    0.68 :   164b2a:        addq    $0x18, %rsp
+    0.00 :   164b2e:        andl    $0x1, %eax
+    0.00 :   164b31:        popq    %rbx
+    0.00 :   164b32:        popq    %rbp
+    0.00 :   164b33:        popq    %r12
+    1.97 :   164b35:        popq    %r13
+    1.34 :   164b37:        popq    %r14
+    0.00 :   164b39:        popq    %r15
+    0.00 :   164b3b:        retq
+    0.00 :   164b3c:        nopl    (%rax)
+    0.00 :   164b40:        movq    %rbx, %rsi
+    0.00 :   164b43:        movq    %r13, %rdi
+    0.00 :   164b46:        callq   0x9c930 <_init+0x9930>
+    0.00 :   164b4b:        movq    0x90(%r13), %r14
+    0.00 :   164b52:        movq    0x88(%r13), %rbp
+    0.00 :   164b59:        movq    %r14, %rax
+    0.00 :   164b5c:        subq    %rbp, %rax
+    0.00 :   164b5f:        cmpq    $0x38, %rax
+    0.00 :   164b63:        je      0x164d13 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x363>
+    0.64 :   164b69:        cmpq    %rbp, %r14
+    0.00 :   164b6c:        jne     0x164b81 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x1d1>
+    0.00 :   164b6e:        jmp     0x164c76 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x2c6>
+    0.00 :   164b73:        nopl    (%rax,%rax)
+    0.00 :   164b78:        addq    $0x38, %rbp
+    0.00 :   164b7c:        cmpq    %rbp, %r14
+    0.00 :   164b7f:        je      0x164bd8 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x228>
+    0.00 :   164b81:        cmpq    $0x0, 0x18(%rbp)
+    4.56 :   164b86:        jne     0x164b78 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x1c8>
+    0.00 :   164b88:        movl    (%rbp), %eax
+    0.00 :   164b8b:        cmpl    $0x1, %eax
+    0.00 :   164b8e:        je      0x164ca8 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x2f8>
+    0.00 :   164b94:        cmpl    $0x2, %eax
+    0.00 :   164b97:        je      0x164c90 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x2e0>
+    0.00 :   164b9d:        testl   %eax, %eax
+    0.00 :   164b9f:        jne     0x164b78 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x1c8>
+    0.00 :   164ba1:        movq    0x10(%rbp), %rdi
+    0.00 :   164ba5:        movq    0x28(%r13), %rsi
+    0.00 :   164ba9:        addq    $0x38, %rbp
+    7.97 :   164bad:        movq    (%rdi), %rax
+    0.00 :   164bb0:        callq   *0x28(%rax)
+    0.00 :   164bb3:        movq    0x20(%rbx), %rdx
+    0.00 :   164bb7:        movq    0x18(%rbx), %rcx
+    0.00 :   164bbb:        movq    %rax, %rsi
+    2.58 :   164bbe:        movq    -0x30(%rbp), %rax
+    0.00 :   164bc2:        addq    %rax, %rdx
+    0.00 :   164bc5:        movq    %rsi, (%rcx,%rax,8)
+    3.93 :   164bc9:        movb    $0x0, (%rdx)
+    0.68 :   164bcc:        cmpq    %rbp, %r14
+    0.00 :   164bcf:        jne     0x164b81 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x1d1>
+    0.00 :   164bd1:        nopl    (%rax)
+    0.00 :   164bd8:        movq    0x90(%r13), %r14
+    0.00 :   164bdf:        movq    0x88(%r13), %rbp
+    0.66 :   164be6:        cmpq    %rbp, %r14
+    0.00 :   164be9:        je      0x164c76 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x2c6>
+    1.25 :   164bef:        nop
+    0.00 :   164bf0:        movq    0x18(%rbp), %rdx
+    0.00 :   164bf4:        testq   %rdx, %rdx
+    0.00 :   164bf7:        je      0x164c69 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x2b9>
+    2.03 :   164bf9:        movl    (%rbp), %eax
+    2.04 :   164bfc:        cmpl    $0x1, %eax
+    0.00 :   164bff:        je      0x164cd0 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x320>
+    0.00 :   164c05:        cmpl    $0x2, %eax
+    0.00 :   164c08:        je      0x164cc0 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x310>
+    0.00 :   164c0e:        testl   %eax, %eax
+    0.00 :   164c10:        jne     0x164c69 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x2b9>
+    0.00 :   164c12:        movq    0x28(%r13), %rsi
+    0.66 :   164c16:        movq    0x20(%rbp), %rdi
+    0.00 :   164c1a:        movq    0x10(%rbp), %r8
+    0.00 :   164c1e:        movl    %esi, %eax
+    1.34 :   164c20:        movl    (%rdi), %ecx
+    2.01 :   164c22:        shrl    $0x3, %eax
+    0.00 :   164c25:        cmpq    0x8(%rdx), %rax
+    0.00 :   164c29:        jae     0x164d02 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x352>
+    0.00 :   164c2f:        movq    (%rdx), %rdx
+    0.00 :   164c32:        movzbl  (%rdx,%rax), %edx
+    0.00 :   164c36:        movl    %esi, %eax
+    0.00 :   164c38:        andl    $0x7, %eax
+    0.00 :   164c3b:        btq     %rax, %rdx
+    1.84 :   164c3f:        jae     0x164d02 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x352>
+    1.26 :   164c45:        movq    (%r8), %rax
+    1.34 :   164c48:        subq    %rcx, %rsi
+    0.00 :   164c4b:        movq    %r8, %rdi
+    0.00 :   164c4e:        callq   *0x28(%rax)
+    0.00 :   164c51:        xorl    %esi, %esi
+    0.65 :   164c53:        movq    0x8(%rbp), %rdx
+    0.00 :   164c57:        movq    0x20(%rbx), %rcx
+    1.26 :   164c5b:        movq    0x18(%rbx), %rdi
+    1.18 :   164c5f:        addq    %rdx, %rcx
+    0.00 :   164c62:        movq    %rax, (%rdi,%rdx,8)
+    0.66 :   164c66:        movb    %sil, (%rcx)
+    0.60 :   164c69:        addq    $0x38, %rbp
+    0.24 :   164c6d:        cmpq    %rbp, %r14
+    0.00 :   164c70:        jne     0x164bf0 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x240>
+    0.67 :   164c76:        movq    0x28(%r13), %rdx
+    0.00 :   164c7a:        leaq    0x1(%rdx), %rax
+    2.00 :   164c7e:        movq    %rax, 0x28(%r13)
+    1.33 :   164c82:        movl    $0x1, %eax
+    0.68 :   164c87:        jmp     0x164b2a <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x17a>
+    0.00 :   164c8c:        nopl    (%rax)
+    0.00 :   164c90:        movl    0x8(%rbp), %esi
+    0.00 :   164c93:        movl    %r12d, %edx
+    0.00 :   164c96:        movq    %rbx, %rdi
+    0.00 :   164c99:        callq   0x9d680 <_init+0xa680>
+    0.00 :   164c9e:        jmp     0x164b78 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x1c8>
+    0.00 :   164ca3:        nopl    (%rax,%rax)
+    0.00 :   164ca8:        movq    0x20(%rbx), %rdx
+    0.00 :   164cac:        movq    0x8(%rbp), %rax
+    0.00 :   164cb0:        movb    $0x1, (%rdx,%rax)
+    0.00 :   164cb4:        jmp     0x164b78 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x1c8>
+    0.00 :   164cb9:        nopl    (%rax)
+    0.00 :   164cc0:        movl    0x8(%rbp), %esi
+    0.00 :   164cc3:        movl    %r12d, %edx
+    0.00 :   164cc6:        movq    %rbx, %rdi
+    0.00 :   164cc9:        callq   0x9d680 <_init+0xa680>
+    0.00 :   164cce:        jmp     0x164c69 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x2b9>
+    0.00 :   164cd0:        movq    0x20(%rbx), %rdx
+    0.00 :   164cd4:        movq    0x8(%rbp), %rax
+    0.00 :   164cd8:        movb    $0x1, (%rdx,%rax)
+    0.00 :   164cdc:        jmp     0x164c69 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x2b9>
+    0.00 :   164cde:        nop
+    0.00 :   164ce0:        movq    0x28(%r13), %r14
+    0.00 :   164ce4:        addq    $0x1, %r14
+    0.00 :   164ce8:        movq    %r14, 0x28(%r13)
+    0.00 :   164cec:        jmp     0x164ae0 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x130>
+    0.00 :   164cf1:        nopl    (%rax)
+    0.00 :   164cf8:        movq    %r15, %rdi
+    0.00 :   164cfb:        callq   *%rax
+    0.00 :   164cfd:        jmp     0x1649f1 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x41>
+    0.67 :   164d02:        addl    $0x1, %ecx
+    1.97 :   164d05:        movl    $0x1, %esi
+    0.00 :   164d0a:        xorl    %eax, %eax
+    0.00 :   164d0c:        movl    %ecx, (%rdi)
+    0.00 :   164d0e:        jmp     0x164c53 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x2a3>
+    0.00 :   164d13:        movl    (%rbp), %eax
+    0.00 :   164d16:        testl   %eax, %eax
+    0.00 :   164d18:        jne     0x164b69 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x1b9>
+    0.00 :   164d1e:        movl    0x28(%rbp), %eax
+    0.00 :   164d21:        testl   %eax, %eax
+    0.00 :   164d23:        je      0x164b69 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x1b9>
+    0.00 :   164d29:        movq    0x8(%rbp), %rdi
+    0.00 :   164d2d:        movq    0x18(%rbx), %rsi
+    0.00 :   164d31:        movq    0x30(%rbp), %rdx
+    0.00 :   164d35:        movq    0x28(%r13), %rcx
+    0.00 :   164d39:        leaq    (%rsi,%rdi,8), %rsi
+    0.00 :   164d3d:        cmpl    $0x1, %eax
+    0.00 :   164d40:        je      0x164d7f <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x3cf>
+    0.00 :   164d42:        movslq  (%rdx,%rcx,4), %rax
+    0.00 :   164d46:        movq    %rax, (%rsi)
+    0.00 :   164d49:        movq    0x20(%rbx), %rdx
+    0.00 :   164d4d:        movq    0x8(%rbp), %rax
+    0.00 :   164d51:        movb    $0x0, (%rdx,%rax)
+    0.00 :   164d55:        movq    0x28(%r13), %rdx
+    0.00 :   164d59:        leaq    0x1(%rdx), %rax
+    0.00 :   164d5d:        movq    %rax, 0x28(%r13)
+    0.00 :   164d61:        movl    $0x1, %eax
+    0.00 :   164d66:        jmp     0x164b2a <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x17a>
+    0.00 :   164d6b:        movq    %r8, 0x8(%rsp)
+    0.00 :   164d70:        movq    %r15, %rdi
+    0.00 :   164d73:        callq   *%rax
+    0.00 :   164d75:        movq    0x8(%rsp), %r8
+    0.00 :   164d7a:        jmp     0x164b1f <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x16f>
+    0.00 :   164d7f:        movswq  (%rdx,%rcx,2), %rax
+    0.00 :   164d84:        jmp     0x164d46 <pax::OrcGroup::ReadTuple(TupleTableSlot*)+0x396>

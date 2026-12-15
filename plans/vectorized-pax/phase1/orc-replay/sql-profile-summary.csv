@@ -1,0 +1,10 @@
+capture,category,cycles,percent
+phase0,executor_agg,36297417441,50.244
+phase0,decompression,3489827804,4.831
+phase0,metadata_open,533650343,0.739
+phase0,storage_row_glue,31852251040,44.091
+phase0,column_decode_read,69682327,0.096
+orc-final,executor_agg,10251251104,57.429
+orc-final,decompression,1011906172,5.669
+orc-final,storage_row_glue,6459744977,36.189
+orc-final,metadata_open,127349071,0.713

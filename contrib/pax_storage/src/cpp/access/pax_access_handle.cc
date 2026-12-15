@@ -43,10 +43,10 @@
 #include "comm/vec_numeric.h"
 #include "exceptions/CException.h"
 #include "storage/local_file_system.h"
-#ifdef VEC_BUILD
-#include "storage/vec_parallel_pax.h"
-#endif
 #include "storage/paxc_smgr.h"
+#ifdef VEC_BUILD
+#include "access/vec_exec.h"
+#endif
 #include "storage/wal/pax_wal.h"
 #include "storage/wal/paxc_wal.h"
 
@@ -745,6 +745,7 @@ static const TableAmRoutine kPaxColumnMethods = {
     .index_fetch_end = pax::CCPaxAccessMethod::IndexFetchEnd,
     .index_fetch_tuple = pax::CCPaxAccessMethod::IndexFetchTuple,
     .index_unique_check = pax::CCPaxAccessMethod::IndexUniqueCheck,
+    .index_tuple_visible = pax::CCPaxAccessMethod::IndexUniqueCheck,
 
     .tuple_fetch_row_version = paxc::PaxAccessMethod::TupleFetchRowVersion,
     .tuple_tid_valid = paxc::PaxAccessMethod::TupleTidValid,
@@ -1226,9 +1227,7 @@ void _PG_init(void) {  // NOLINT
   paxc::RegisterPaxSmgr();
 
 #ifdef VEC_BUILD
-  // register parallel scan to arrow
-  auto ds_registry = arrow::dataset::DatasetRegistry::GetDatasetRegistry();
-  ds_registry->AddDatasetImpl(PAX_TABLE_AM_OID, pax::PaxDatasetInterface::New);
+  PaxVecExecInit();
 #endif
 }
 }  // extern "C"

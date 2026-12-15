@@ -83,7 +83,11 @@ def main():
         record_times = times[repeats + 1:2 * repeats + 1]
         counters = {}
         for row in csv.reader(Path(f"{prefix}.perf-stat.csv").read_text().splitlines()):
-            name = row[2].replace("cpu_atom/", "").replace("cpu_core/", "").strip("/")
+            name = row[2]
+            if name.startswith("cpu_atom/") or name.startswith("cpu_core/"):
+                kind = "atom" if name.startswith("cpu_atom/") else "core"
+                event = name.split("/", 2)[1]
+                name = f"{kind}_{event}"
             counters[name] = counters.get(name, 0) + float(row[0])
         perf_text = Path(f"{prefix}.perf.txt").read_text()
         captures.append({
@@ -93,10 +97,13 @@ def main():
             "record_query_median_ms": statistics.median(record_times),
             "record_query_min_ms": min(record_times),
             "record_query_max_ms": max(record_times),
-            "stat_cycles": int(counters["cycles"]),
-            "stat_instructions": int(counters["instructions"]),
-            "stat_ipc": f"{counters['instructions'] / counters['cycles']:.3f}",
-            "stat_cache_misses": int(counters["cache-misses"]),
+            "stat_core_cycles": int(counters["core_cycles"]),
+            "stat_atom_cycles": int(counters["atom_cycles"]),
+            "stat_core_instructions": int(counters["core_instructions"]),
+            "stat_atom_instructions": int(counters["atom_instructions"]),
+            "stat_core_cache_misses": int(counters["core_cache-misses"]),
+            "stat_atom_cache_misses": int(counters["atom_cache-misses"]),
+            "counters_scaled": 1,
             "record_core_samples": perf_text.count(" cpu_core/cycles/u:"),
             "record_atom_samples": perf_text.count(" cpu_atom/cycles/u:"),
         })

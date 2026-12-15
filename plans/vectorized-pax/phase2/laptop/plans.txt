@@ -1,0 +1,394 @@
+
+phase2 hits-q2 optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax
+Optimizer: Postgres query optimizer
+
+phase2 hits-q2 optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax
+              Operators: VecScan(pax) -> VecAgg(sum, count, avg)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: Postgres query optimizer
+
+phase2 hits-q2 optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax
+Optimizer: GPORCA
+
+phase2 hits-q2 optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax
+              Operators: VecScan(pax) -> VecAgg(sum, count, avg)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: GPORCA
+
+phase2 hits-q3 optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax
+Optimizer: Postgres query optimizer
+
+phase2 hits-q3 optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax
+              Operators: VecScan(pax) -> VecAgg(avg)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: Postgres query optimizer
+
+phase2 hits-q3 optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax
+Optimizer: GPORCA
+
+phase2 hits-q3 optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax
+              Operators: VecScan(pax) -> VecAgg(avg)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: GPORCA
+
+phase2 hits-q6 optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax
+Optimizer: Postgres query optimizer
+
+phase2 hits-q6 optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax
+              Operators: VecScan(pax) -> VecAgg(min, max)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: Postgres query optimizer
+
+phase2 hits-q6 optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax
+Optimizer: GPORCA
+
+phase2 hits-q6 optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax
+              Operators: VecScan(pax) -> VecAgg(min, max)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: GPORCA
+
+phase2 lineitem-agg optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on lineitem_sf10_pax
+Optimizer: Postgres query optimizer
+
+phase2 lineitem-agg optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on lineitem_sf10_pax
+              Operators: VecScan(pax) -> VecAgg(count, avg, sum, min, max)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: Postgres query optimizer
+
+phase2 lineitem-agg optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on lineitem_sf10_pax
+Optimizer: GPORCA
+
+phase2 lineitem-agg optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on lineitem_sf10_pax
+              Operators: VecScan(pax) -> VecAgg(count, avg, sum, min, max)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: GPORCA
+
+phase3 hits-q1 optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax
+                    Filter: (advengineid <> 0)
+Optimizer: Postgres query optimizer
+
+phase3 hits-q1 optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax
+              Operators: VecScan(pax) -> VecFilter -> VecAgg(count)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: Postgres query optimizer
+
+phase3 hits-q1 optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax
+                    Filter: (advengineid <> 0)
+Optimizer: GPORCA
+
+phase3 hits-q1 optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax
+              Operators: VecScan(pax) -> VecFilter -> VecAgg(count)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: GPORCA
+
+phase3 hits-selective optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax
+                    Filter: ((eventdate >= '2013-01-01'::date) AND (eventdate <= '2013-12-31'::date) AND (counterid = 62))
+Optimizer: Postgres query optimizer
+
+phase3 hits-selective optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax
+              Operators: VecScan(pax) -> VecFilter -> VecAgg(count, avg)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: Postgres query optimizer
+
+phase3 hits-selective optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax
+                    Filter: ((counterid = 62) AND (eventdate >= '2013-01-01'::date) AND (eventdate <= '2013-12-31'::date))
+Optimizer: GPORCA
+
+phase3 hits-selective optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax
+              Operators: VecScan(pax) -> VecFilter -> VecAgg(count, avg)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: GPORCA
+
+phase4 hits-region optimizer=off vec_exec.mode=off
+Gather Motion 3:1  (slice1; segments: 3)
+  Merge Key: regionid
+  ->  Sort
+        Sort Key: regionid NULLS FIRST
+        ->  Finalize HashAggregate
+              Group Key: regionid
+              ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                    Hash Key: regionid
+                    ->  Streaming Partial HashAggregate
+                          Group Key: regionid
+                          ->  Seq Scan on hits_pax
+Optimizer: Postgres query optimizer
+
+phase4 hits-region optimizer=off vec_exec.mode=on
+Gather Motion 3:1  (slice1; segments: 3)
+  Merge Key: regionid
+  ->  Sort
+        Sort Key: regionid NULLS FIRST
+        ->  Finalize HashAggregate
+              Group Key: regionid
+              ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                    Hash Key: regionid
+                    ->  Custom Scan (Vectorized Region) on hits_pax
+                          Operators: VecScan(pax) -> VecHashAgg(count, avg)
+                          Boundary: group keys and stock partial aggregate states
+Optimizer: Postgres query optimizer
+
+phase4 hits-region optimizer=on vec_exec.mode=off
+Gather Motion 3:1  (slice1; segments: 3)
+  Merge Key: regionid
+  ->  Sort
+        Sort Key: regionid NULLS FIRST
+        ->  Finalize HashAggregate
+              Group Key: regionid
+              ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                    Hash Key: regionid
+                    ->  Streaming Partial HashAggregate
+                          Group Key: regionid
+                          ->  Seq Scan on hits_pax
+Optimizer: GPORCA
+
+phase4 hits-region optimizer=on vec_exec.mode=on
+Gather Motion 3:1  (slice1; segments: 3)
+  Merge Key: regionid
+  ->  Sort
+        Sort Key: regionid NULLS FIRST
+        ->  Finalize HashAggregate
+              Group Key: regionid
+              ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                    Hash Key: regionid
+                    ->  Custom Scan (Vectorized Region) on hits_pax
+                          Operators: VecScan(pax) -> VecHashAgg(count, avg)
+                          Boundary: group keys and stock partial aggregate states
+Optimizer: GPORCA
+
+phase4 hits-url optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*)), url
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC, url
+                    ->  Finalize HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: url
+                                      ->  Seq Scan on hits_pax
+Optimizer: Postgres query optimizer
+
+phase4 hits-url optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*)), url
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC, url
+                    ->  Finalize HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Custom Scan (Vectorized Region) on hits_pax
+                                      Operators: VecScan(pax) -> VecHashAgg(count, avg)
+                                      Boundary: group keys and stock partial aggregate states
+Optimizer: Postgres query optimizer
+
+phase4 hits-url optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*)), url
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC, url
+                    ->  Finalize HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: url
+                                      ->  Seq Scan on hits_pax
+Optimizer: GPORCA
+
+phase4 hits-url optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*)), url
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC, url
+                    ->  Finalize HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: url
+                                      ->  Custom Scan (Vectorized Region) on hits_pax
+                                            Operators: VecScan(pax)
+                                            Boundary: Arrow->TupleTableSlot
+Optimizer: GPORCA
+
+phase5 hits-watchid optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: watchid
+        ->  Limit
+              ->  Sort
+                    Sort Key: watchid DESC
+                    ->  Seq Scan on hits_pax
+Optimizer: Postgres query optimizer
+
+phase5 hits-watchid optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: watchid
+        ->  Limit
+              ->  Sort
+                    Sort Key: watchid DESC
+                    ->  Custom Scan (Vectorized Region) on hits_pax
+                          Operators: VecScan(pax) -> VecTopK
+                          Boundary: CTID late materialization; stock Sort/Limit above
+Optimizer: Postgres query optimizer
+
+phase5 hits-watchid optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: watchid
+        ->  Limit
+              ->  Sort
+                    Sort Key: watchid DESC
+                    ->  Seq Scan on hits_pax
+Optimizer: GPORCA
+
+phase5 hits-watchid optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: watchid
+        ->  Limit
+              ->  Sort
+                    Sort Key: watchid DESC
+                    ->  Custom Scan (Vectorized Region) on hits_pax
+                          Operators: VecScan(pax) -> VecTopK
+                          Boundary: CTID late materialization; stock Sort/Limit above
+Optimizer: GPORCA
+
+phase5 hits-multikey optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: eventtime, userid, watchid
+        ->  Limit
+              ->  Sort
+                    Sort Key: eventtime DESC, userid, watchid DESC
+                    ->  Seq Scan on hits_pax
+Optimizer: Postgres query optimizer
+
+phase5 hits-multikey optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: eventtime, userid, watchid
+        ->  Limit
+              ->  Sort
+                    Sort Key: eventtime DESC, userid, watchid DESC
+                    ->  Custom Scan (Vectorized Region) on hits_pax
+                          Operators: VecScan(pax) -> VecTopK
+                          Boundary: CTID late materialization; stock Sort/Limit above
+Optimizer: Postgres query optimizer
+
+phase5 hits-multikey optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: eventtime, userid, watchid
+        ->  Limit
+              ->  Sort
+                    Sort Key: eventtime DESC, userid, watchid DESC
+                    ->  Seq Scan on hits_pax
+Optimizer: GPORCA
+
+phase5 hits-multikey optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: eventtime, userid, watchid
+        ->  Limit
+              ->  Sort
+                    Sort Key: eventtime DESC, userid, watchid DESC
+                    ->  Custom Scan (Vectorized Region) on hits_pax
+                          Operators: VecScan(pax) -> VecTopK
+                          Boundary: CTID late materialization; stock Sort/Limit above
+Optimizer: GPORCA

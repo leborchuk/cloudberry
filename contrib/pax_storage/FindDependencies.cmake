@@ -30,9 +30,3 @@ if(NOT ZSTD_FOUND)
         message(FATAL_ERROR "zstd not found")
     endif()
 endif()
-
-## for vectorazition
-if (VEC_BUILD)
-    find_package(PkgConfig REQUIRED)
-    pkg_check_modules(GLIB REQUIRED glib-2.0)
-endif(VEC_BUILD)

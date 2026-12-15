@@ -1,0 +1,50 @@
+[
+  {
+    "query": "q05_int8",
+    "work_mem": "default",
+    "mode": "off",
+    "output": "79842\n"
+  },
+  {
+    "query": "q05_int8",
+    "work_mem": "default",
+    "mode": "on",
+    "output": "79842\n"
+  },
+  {
+    "query": "q05_int8",
+    "work_mem": "64",
+    "mode": "off",
+    "output": "79842\n"
+  },
+  {
+    "query": "q05_int8",
+    "work_mem": "64",
+    "mode": "on",
+    "output": "79842\n"
+  },
+  {
+    "query": "q06_text",
+    "work_mem": "default",
+    "mode": "off",
+    "output": "18316\n"
+  },
+  {
+    "query": "q06_text",
+    "work_mem": "default",
+    "mode": "on",
+    "output": "18316\n"
+  },
+  {
+    "query": "q06_text",
+    "work_mem": "64",
+    "mode": "off",
+    "output": "18316\n"
+  },
+  {
+    "query": "q06_text",
+    "work_mem": "64",
+    "mode": "on",
+    "output": "18316\n"
+  }
+]

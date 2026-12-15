@@ -1,0 +1,3 @@
+lrwxrwxrwx 1 xifos xifos  16 Dec 10 17:19 /tmp/cb-phase0/arrow/lib/libarrow.so -> libarrow.so.2000
+lrwxrwxrwx 1 xifos xifos  18 Dec 10 22:31 /tmp/cb-phase0/arrow/lib/libparquet.so -> libparquet.so.2000
+-rwxr-xr-x 1 xifos xifos 34M Dec 10 22:16 /tmp/cb-phase1/install/lib/postgresql/pax.so

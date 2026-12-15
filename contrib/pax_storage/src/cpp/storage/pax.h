@@ -49,6 +49,10 @@
 #include "storage/vec/pax_vec_adapter.h"
 #endif
 
+namespace arrow {
+class RecordBatch;
+}
+
 namespace pax {
 
 class TableWriter {
@@ -163,6 +167,11 @@ class TableReader final {
   void Close();
 
   bool ReadTuple(TupleTableSlot *slot);
+
+#ifdef VEC_BUILD
+  std::shared_ptr<arrow::RecordBatch> ReadBatch(
+	  const std::vector<int> &scan_columns);
+#endif
 
   bool GetTuple(TupleTableSlot *slot, ScanDirection direction,
                 const size_t offset);

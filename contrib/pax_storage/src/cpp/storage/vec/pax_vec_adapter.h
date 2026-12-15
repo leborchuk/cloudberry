@@ -40,7 +40,6 @@ namespace arrow {
 
 namespace pax {
 
-class PaxFragmentInterface;
 class VecAdapter final {
  public:
   struct VecBatchBuffer {
@@ -65,7 +64,7 @@ class VecAdapter final {
 
   ~VecAdapter();
 
-  void SetDataSource(std::shared_ptr<PaxColumns> columns, int group_base_offset);
+  void SetDataSource(PaxColumns *columns, int group_base_offset);
 
   bool IsInitialized() const;
 
@@ -76,9 +75,8 @@ class VecAdapter final {
   // that need to be converted into vec record batch
   int AppendToVecBuffer();
 
-  size_t FlushVecBuffer(TupleTableSlot *slot);
-
-  std::shared_ptr<arrow::RecordBatch> FlushVecBuffer(int ctid_offset, PaxFragmentInterface *frag, size_t &num_rows);
+  std::shared_ptr<arrow::RecordBatch> FlushVecBuffer(
+	  const std::vector<int> &scan_columns, int block_num, size_t &num_rows);
 
   TupleDesc GetRelationTupleDesc() const;
 
@@ -137,7 +135,7 @@ class VecAdapter final {
   VecBatchBuffer *vec_cache_buffer_;
   int vec_cache_buffer_lens_;
 
-  std::shared_ptr<PaxColumns> process_columns_;
+  PaxColumns *process_columns_;
   size_t current_index_;
   bool build_ctid_;
 

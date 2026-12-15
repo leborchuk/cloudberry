@@ -1,0 +1,18 @@
+SET
+SET
+SET
+                                                                                                                                                                                                                                                    QUERY PLAN                                                                                                                                                                                                                                                     
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate (actual time=60.061..60.062 rows=1 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=59.528..60.026 rows=3 loops=1)
+         ->  Custom Scan (Vectorized Region) on hits_pax_tuned (actual time=58.960..58.962 rows=1 loops=1)
+               Operators: VecScan(pax) -> VecAgg(sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum)
+               Boundary: stock partial aggregate states; one tuple per segment
+ Planning Time: 1.251 ms
+   (slice0)    Executor memory: 390K bytes.
+   (slice1)    Executor memory: 144K bytes avg x 3x(0) workers, 144K bytes max (seg0).
+ Memory used:  128000kB
+ Optimizer: Postgres query optimizer
+ Execution Time: 60.858 ms
+(11 rows)
+

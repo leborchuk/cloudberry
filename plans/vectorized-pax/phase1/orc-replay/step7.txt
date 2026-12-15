@@ -1,0 +1,49 @@
+sample=1
+hits-narrow rows=83856 digest=fbb2454f61ef7df9 groups=1 scan_ns_per_row=5.22
+hits-wide rows=83856 digest=a853cb5e9a21e56c groups=1 scan_ns_per_row=8.60
+mixed-wide rows=12000 digest=2d43db73bdd46ff9 groups=1 scan_ns_per_row=9.51
+mixed-deletes rows=10444 digest=e629a6ae821b2ba5 groups=1 scan_ns_per_row=10.69
+mixed-long-deletes rows=4023 digest=04247a4474b15cd1 groups=1 scan_ns_per_row=11.84
+mixed-all-deletes rows=0 digest=cbf29ce484222325 groups=1
+sample=2
+hits-narrow rows=83856 digest=fbb2454f61ef7df9 groups=1 scan_ns_per_row=5.25
+hits-wide rows=83856 digest=a853cb5e9a21e56c groups=1 scan_ns_per_row=8.85
+mixed-wide rows=12000 digest=2d43db73bdd46ff9 groups=1 scan_ns_per_row=9.66
+mixed-deletes rows=10444 digest=e629a6ae821b2ba5 groups=1 scan_ns_per_row=10.43
+mixed-long-deletes rows=4023 digest=04247a4474b15cd1 groups=1 scan_ns_per_row=11.74
+mixed-all-deletes rows=0 digest=cbf29ce484222325 groups=1
+sample=3
+hits-narrow rows=83856 digest=fbb2454f61ef7df9 groups=1 scan_ns_per_row=5.44
+hits-wide rows=83856 digest=a853cb5e9a21e56c groups=1 scan_ns_per_row=8.80
+mixed-wide rows=12000 digest=2d43db73bdd46ff9 groups=1 scan_ns_per_row=9.75
+mixed-deletes rows=10444 digest=e629a6ae821b2ba5 groups=1 scan_ns_per_row=10.79
+mixed-long-deletes rows=4023 digest=04247a4474b15cd1 groups=1 scan_ns_per_row=15.06
+mixed-all-deletes rows=0 digest=cbf29ce484222325 groups=1
+sample=4
+hits-narrow rows=83856 digest=fbb2454f61ef7df9 groups=1 scan_ns_per_row=5.24
+hits-wide rows=83856 digest=a853cb5e9a21e56c groups=1 scan_ns_per_row=8.60
+mixed-wide rows=12000 digest=2d43db73bdd46ff9 groups=1 scan_ns_per_row=8.67
+mixed-deletes rows=10444 digest=e629a6ae821b2ba5 groups=1 scan_ns_per_row=10.90
+mixed-long-deletes rows=4023 digest=04247a4474b15cd1 groups=1 scan_ns_per_row=13.44
+mixed-all-deletes rows=0 digest=cbf29ce484222325 groups=1
+sample=5
+hits-narrow rows=83856 digest=fbb2454f61ef7df9 groups=1 scan_ns_per_row=5.32
+hits-wide rows=83856 digest=a853cb5e9a21e56c groups=1 scan_ns_per_row=8.51
+mixed-wide rows=12000 digest=2d43db73bdd46ff9 groups=1 scan_ns_per_row=12.23
+mixed-deletes rows=10444 digest=e629a6ae821b2ba5 groups=1 scan_ns_per_row=10.58
+mixed-long-deletes rows=4023 digest=04247a4474b15cd1 groups=1 scan_ns_per_row=10.95
+mixed-all-deletes rows=0 digest=cbf29ce484222325 groups=1
+sample=6
+hits-narrow rows=83856 digest=fbb2454f61ef7df9 groups=1 scan_ns_per_row=5.15
+hits-wide rows=83856 digest=a853cb5e9a21e56c groups=1 scan_ns_per_row=8.48
+mixed-wide rows=12000 digest=2d43db73bdd46ff9 groups=1 scan_ns_per_row=10.39
+mixed-deletes rows=10444 digest=e629a6ae821b2ba5 groups=1 scan_ns_per_row=10.42
+mixed-long-deletes rows=4023 digest=04247a4474b15cd1 groups=1 scan_ns_per_row=12.92
+mixed-all-deletes rows=0 digest=cbf29ce484222325 groups=1
+sample=7
+hits-narrow rows=83856 digest=fbb2454f61ef7df9 groups=1 scan_ns_per_row=5.07
+hits-wide rows=83856 digest=a853cb5e9a21e56c groups=1 scan_ns_per_row=8.59
+mixed-wide rows=12000 digest=2d43db73bdd46ff9 groups=1 scan_ns_per_row=10.13
+mixed-deletes rows=10444 digest=e629a6ae821b2ba5 groups=1 scan_ns_per_row=10.47
+mixed-long-deletes rows=4023 digest=04247a4474b15cd1 groups=1 scan_ns_per_row=10.85
+mixed-all-deletes rows=0 digest=cbf29ce484222325 groups=1

@@ -99,15 +99,19 @@ endif(BUILD_GTEST)
 # Vec options
 CHECK_SYMBOL_EXISTS(USE_VECTORIZATION "${PG_CONFIG_HEADER_FILE}" VEC_BUILD)
 if (VEC_BUILD)
-  set(VEC_HOME "${PROJECT_SOURCE_DIR}/../vectorization")
-  set(INSTALL_HOME "${CMAKE_INSTALL_PREFIX}")
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(ARROW REQUIRED arrow)
+  if (ARROW_VERSION_MAJOR GREATER_EQUAL 23)
+    set(CMAKE_CXX_STANDARD 20)
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-volatile")
+  endif()
 
   if (BUILD_RB_RET_DICT)
     ADD_DEFINITIONS(-DBUILD_RB_RET_DICT)
   endif(BUILD_RB_RET_DICT)
 
   ADD_DEFINITIONS(-DVEC_BUILD)
-  message(STATUS "Build pax with vectorization support, VEC_HOME=${VEC_HOME} INSTALL_HOME=${INSTALL_HOME}, BUILD_RB_RET_DICT=${BUILD_RB_RET_DICT}")
+  message(STATUS "Build pax with vectorization support, BUILD_RB_RET_DICT=${BUILD_RB_RET_DICT}")
 else()
   message(STATUS "Build pax without vectorization support")
 endif(VEC_BUILD)
@@ -116,6 +120,9 @@ endif(VEC_BUILD)
 ## depend on the value of the above option to check dependencies.
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/")
 include(FindDependencies)
+if (VEC_BUILD)
+    add_subdirectory(${TOP_DIR}/gpcontrib/arrow_kit ${CMAKE_BINARY_DIR}/arrow_kit)
+endif()
 add_subdirectory(src/cpp)
 
 # yyjson is only needed by the manifest API implementation, which is off by

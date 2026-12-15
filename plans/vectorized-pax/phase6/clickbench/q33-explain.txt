@@ -1,0 +1,216 @@
+
+================================================================================
+q33 optimizer=off vec_exec.mode=off
+================================================================================
+SET
+SET
+SET
+SET
+SET
+                                                                                                             QUERY PLAN                                                                                                             
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=26495.55..26495.69 rows=10 width=60) (actual time=534.140..534.143 rows=10 loops=1)
+   Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+   ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=26495.55..26495.97 rows=30 width=60) (actual time=534.139..534.141 rows=10 loops=1)
+         Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+         Merge Key: (count(*))
+         ->  Limit  (cost=26495.55..26495.57 rows=10 width=60) (actual time=528.758..529.537 rows=10 loops=1)
+               Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+               Buffers: shared hit=18, temp read=168 written=375
+               ->  Sort  (cost=26495.55..27328.88 rows=333333 width=60) (actual time=528.757..528.758 rows=10 loops=1)
+                     Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+                     Sort Key: (count(*)) DESC
+                     Sort Method:  top-N heapsort  Memory: 75kB
+   Max Memory: 25kB  Avg Memory: 25kB (3 segments)
+                     work_mem: 4kB  Segments: 3  Max: 2kB (segment 0)  Workfile: (0 spilling)
+                     Buffers: shared hit=18, temp read=168 written=375
+                     ->  HashAggregate  (cost=15125.67..19292.33 rows=333333 width=60) (actual time=132.327..423.114 rows=333623 loops=1)
+                           Output: watchid, clientip, count(*), sum(isrefresh), avg(resolutionwidth)
+                           Group Key: hits_pax.watchid, hits_pax.clientip
+                           work_mem: 197041kB  Segments: 3  Max: 65681kB (segment 0)  Workfile: (3 spilling)
+                           Work_mem wanted: 81937K bytes avg, 81937K bytes max (seg0) to lessen workfile I/O affecting 3 workers.
+                           Extra Text: (seg0)   hash table(s): 1; 333623 groups total in 5 batches, 194784 spill partitions; disk usage: 2752KB; chain length 2.5 avg, 12 max; using 333623 of 2621440 buckets; total 0 expansions.
+ 
+                           Buffers: temp read=168 written=375
+                           ->  Redistribute Motion 3:3  (slice2; segments: 3)  (cost=0.00..10959.00 rows=333333 width=16) (actual time=0.013..32.302 rows=333623 loops=1)
+                                 Output: watchid, clientip, isrefresh, resolutionwidth
+                                 Hash Key: watchid, clientip
+                                 ->  Seq Scan on public.hits_pax  (cost=0.00..4292.33 rows=333333 width=16) (actual time=2.552..43.897 rows=337015 loops=1)
+                                       Output: watchid, clientip, isrefresh, resolutionwidth
+                                       Buffers: shared hit=75
+ Settings: optimizer = 'off'
+ Planning:
+   Buffers: shared hit=95
+ Planning Time: 0.238 ms
+   (slice0)    Executor memory: 12429K bytes.
+ * (slice1)    Executor memory: 57014K bytes avg x 3x(0) workers, 57014K bytes max (seg0).  Work_mem: 65681K bytes max, 81937K bytes wanted.
+   (slice2)    Executor memory: 119K bytes avg x 3x(0) workers, 119K bytes max (seg0).
+ Memory used:  128000kB
+ Memory wanted:  164372kB
+ Optimizer: Postgres query optimizer
+ Execution Time: 542.021 ms
+(40 rows)
+
+
+================================================================================
+q33 optimizer=off vec_exec.mode=on
+================================================================================
+SET
+SET
+SET
+SET
+SET
+                                                                                                             QUERY PLAN                                                                                                             
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=26495.55..26495.69 rows=10 width=60) (actual time=1058.988..1058.991 rows=10 loops=1)
+   Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+   ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=26495.55..26495.97 rows=30 width=60) (actual time=1058.986..1058.989 rows=10 loops=1)
+         Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+         Merge Key: (count(*))
+         ->  Limit  (cost=26495.55..26495.57 rows=10 width=60) (actual time=1055.531..1056.349 rows=10 loops=1)
+               Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+               Buffers: shared hit=18, temp read=400 written=885
+               ->  Sort  (cost=26495.55..27328.88 rows=333333 width=60) (actual time=1055.530..1055.531 rows=10 loops=1)
+                     Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+                     Sort Key: (count(*)) DESC
+                     Sort Method:  top-N heapsort  Memory: 75kB
+   Max Memory: 25kB  Avg Memory: 25kB (3 segments)
+                     work_mem: 4kB  Segments: 3  Max: 2kB (segment 0)  Workfile: (0 spilling)
+                     Buffers: shared hit=18, temp read=400 written=885
+                     ->  Finalize HashAggregate  (cost=15125.67..19292.33 rows=333333 width=60) (actual time=878.647..1028.990 rows=333623 loops=1)
+                           Output: watchid, clientip, count(*), sum(isrefresh), avg(resolutionwidth)
+                           Group Key: hits_pax.watchid, hits_pax.clientip
+                           work_mem: 197041kB  Segments: 3  Max: 65681kB (segment 0)  Workfile: (3 spilling)
+                           Work_mem wanted: 81937K bytes avg, 81937K bytes max (seg0) to lessen workfile I/O affecting 3 workers.
+                           Extra Text: (seg0)   hash table(s): 1; 333623 groups total in 5 batches, 194784 spill partitions; disk usage: 6432KB; chain length 2.5 avg, 12 max; using 333623 of 2621440 buckets; total 1 expansions.
+ 
+                           Buffers: temp read=400 written=885
+                           ->  Redistribute Motion 3:3  (slice2; segments: 3)  (cost=0.00..10959.00 rows=333333 width=40) (actual time=630.788..732.544 rows=333623 loops=1)
+                                 Output: watchid, clientip, (PARTIAL count(*)), (PARTIAL sum(isrefresh)), (PARTIAL avg(resolutionwidth))
+                                 Hash Key: watchid, clientip
+                                 ->  Custom Scan (Vectorized Region) on public.hits_pax  (cost=0.00..4292.33 rows=333333 width=40) (actual time=682.495..755.680 rows=337015 loops=1)
+                                       Output: watchid, clientip, (PARTIAL count(*)), (PARTIAL sum(isrefresh)), (PARTIAL avg(resolutionwidth))
+                                       Operators: VecScan(pax) -> VecHashAgg(count, sum, avg)
+                                       Boundary: group keys and stock partial aggregate states
+                                       Buffers: shared hit=3, temp read=7499 written=7499
+ Settings: optimizer = 'off'
+ Planning:
+   Buffers: shared hit=95
+ Planning Time: 0.406 ms
+   (slice0)    Executor memory: 6291K bytes.
+ * (slice1)    Executor memory: 57017K bytes avg x 3x(0) workers, 57017K bytes max (seg0).  Work_mem: 65681K bytes max, 81937K bytes wanted.
+   (slice2)    Executor memory: 20860K bytes avg x 3x(0) workers, 21090K bytes max (seg2).
+ Memory used:  128000kB
+ Memory wanted:  164372kB
+ Optimizer: Postgres query optimizer
+ Execution Time: 1066.577 ms
+(42 rows)
+
+
+================================================================================
+q33 optimizer=on vec_exec.mode=off
+================================================================================
+SET
+SET
+SET
+SET
+SET
+                                                                                                             QUERY PLAN                                                                                                             
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.00..1915.97 rows=10 width=36) (actual time=592.907..592.910 rows=10 loops=1)
+   Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+   ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=0.00..1915.97 rows=10 width=36) (actual time=592.905..592.907 rows=10 loops=1)
+         Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+         Merge Key: (count(*))
+         ->  Limit  (cost=0.00..1915.97 rows=4 width=36) (actual time=577.010..577.864 rows=10 loops=1)
+               Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+               Buffers: shared hit=18, temp read=168 written=370
+               ->  Sort  (cost=0.00..1915.97 rows=333334 width=36) (actual time=577.009..577.010 rows=10 loops=1)
+                     Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+                     Sort Key: (count(*)) DESC
+                     Sort Method:  top-N heapsort  Memory: 75kB
+   Max Memory: 25kB  Avg Memory: 25kB (3 segments)
+                     work_mem: 4kB  Segments: 3  Max: 2kB (segment 0)  Workfile: (0 spilling)
+                     Buffers: shared hit=18, temp read=168 written=370
+                     ->  HashAggregate  (cost=0.00..667.67 rows=333334 width=36) (actual time=132.981..471.567 rows=333623 loops=1)
+                           Output: watchid, clientip, count(*), sum(isrefresh), avg(resolutionwidth)
+                           Group Key: hits_pax.watchid, hits_pax.clientip
+                           work_mem: 197041kB  Segments: 3  Max: 65681kB (segment 0)  Workfile: (3 spilling)
+                           Work_mem wanted: 81937K bytes avg, 81937K bytes max (seg0) to lessen workfile I/O affecting 3 workers.
+                           Extra Text: (seg0)   hash table(s): 1; 333623 groups total in 5 batches, 194784 spill partitions; disk usage: 2752KB; chain length 2.5 avg, 12 max; using 333623 of 2621440 buckets; total 0 expansions.
+ 
+                           Buffers: temp read=168 written=370
+                           ->  Redistribute Motion 3:3  (slice2; segments: 3)  (cost=0.00..578.25 rows=333334 width=16) (actual time=0.200..33.666 rows=333623 loops=1)
+                                 Output: watchid, clientip, isrefresh, resolutionwidth
+                                 Hash Key: watchid, clientip
+                                 ->  Seq Scan on public.hits_pax  (cost=0.00..551.63 rows=333334 width=16) (actual time=2.416..40.941 rows=337015 loops=1)
+                                       Output: watchid, clientip, isrefresh, resolutionwidth
+                                       Buffers: shared hit=75
+ Settings: optimizer = 'on'
+ Planning:
+   Buffers: shared hit=771
+ Planning Time: 8.901 ms
+   (slice0)    Executor memory: 12430K bytes.
+ * (slice1)    Executor memory: 57015K bytes avg x 3x(0) workers, 57015K bytes max (seg0).  Work_mem: 65681K bytes max, 81937K bytes wanted.
+   (slice2)    Executor memory: 119K bytes avg x 3x(0) workers, 119K bytes max (seg0).
+ Memory used:  128000kB
+ Memory wanted:  164372kB
+ Optimizer: GPORCA
+ Execution Time: 600.769 ms
+(40 rows)
+
+
+================================================================================
+q33 optimizer=on vec_exec.mode=on
+================================================================================
+SET
+SET
+SET
+SET
+SET
+                                                                                                             QUERY PLAN                                                                                                             
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.00..1915.97 rows=10 width=36) (actual time=1023.740..1023.745 rows=10 loops=1)
+   Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+   ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=0.00..1915.97 rows=10 width=36) (actual time=1023.739..1023.741 rows=10 loops=1)
+         Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+         Merge Key: (count(*))
+         ->  Limit  (cost=0.00..1915.97 rows=4 width=36) (actual time=1016.712..1018.144 rows=10 loops=1)
+               Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+               Buffers: shared hit=18, temp read=400 written=885
+               ->  Sort  (cost=0.00..1915.97 rows=333334 width=36) (actual time=1016.711..1016.712 rows=10 loops=1)
+                     Output: watchid, clientip, (count(*)), (sum(isrefresh)), (avg(resolutionwidth))
+                     Sort Key: (count(*)) DESC
+                     Sort Method:  top-N heapsort  Memory: 75kB
+   Max Memory: 25kB  Avg Memory: 25kB (3 segments)
+                     work_mem: 4kB  Segments: 3  Max: 2kB (segment 0)  Workfile: (0 spilling)
+                     Buffers: shared hit=18, temp read=400 written=885
+                     ->  Finalize HashAggregate  (cost=0.00..667.67 rows=333334 width=36) (actual time=866.190..987.147 rows=333623 loops=1)
+                           Output: watchid, clientip, count(*), sum(isrefresh), avg(resolutionwidth)
+                           Group Key: hits_pax.watchid, hits_pax.clientip
+                           work_mem: 197041kB  Segments: 3  Max: 65681kB (segment 0)  Workfile: (3 spilling)
+                           Work_mem wanted: 81937K bytes avg, 81937K bytes max (seg0) to lessen workfile I/O affecting 3 workers.
+                           Extra Text: (seg0)   hash table(s): 1; 333623 groups total in 5 batches, 194784 spill partitions; disk usage: 6432KB; chain length 2.5 avg, 11 max; using 333623 of 2621440 buckets; total 0 expansions.
+ 
+                           Buffers: temp read=400 written=885
+                           ->  Redistribute Motion 3:3  (slice2; segments: 3)  (cost=0.00..578.25 rows=333334 width=40) (actual time=645.004..721.952 rows=333623 loops=1)
+                                 Output: watchid, clientip, (PARTIAL count(*)), (PARTIAL sum(isrefresh)), (PARTIAL avg(resolutionwidth))
+                                 Hash Key: watchid, clientip
+                                 ->  Custom Scan (Vectorized Region) on public.hits_pax  (cost=0.00..551.63 rows=333334 width=40) (actual time=678.417..752.729 rows=337015 loops=1)
+                                       Output: watchid, clientip, (PARTIAL count(*)), (PARTIAL sum(isrefresh)), (PARTIAL avg(resolutionwidth))
+                                       Operators: VecScan(pax) -> VecHashAgg(count, sum, avg)
+                                       Boundary: group keys and stock partial aggregate states
+                                       Buffers: shared hit=3, temp read=7499 written=7499
+ Settings: optimizer = 'on'
+ Planning:
+   Buffers: shared hit=771
+ Planning Time: 9.093 ms
+   (slice0)    Executor memory: 12437K bytes.
+ * (slice1)    Executor memory: 57018K bytes avg x 3x(0) workers, 57018K bytes max (seg0).  Work_mem: 65681K bytes max, 81937K bytes wanted.
+   (slice2)    Executor memory: 20860K bytes avg x 3x(0) workers, 21090K bytes max (seg2).
+ Memory used:  128000kB
+ Memory wanted:  164372kB
+ Optimizer: GPORCA
+ Execution Time: 1031.428 ms
+(42 rows)
+

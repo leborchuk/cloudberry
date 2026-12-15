@@ -26,6 +26,9 @@
  */
 
 #include "storage/pax.h"
+#ifdef VEC_BUILD
+#include "storage/vec/pax_vec_reader.h"
+#endif
 
 #include <algorithm>
 #include <iterator>
@@ -381,6 +384,28 @@ bool TableReader::ReadTuple(TupleTableSlot *slot) {
 
   return true;
 }
+
+#ifdef VEC_BUILD
+std::shared_ptr<arrow::RecordBatch> TableReader::ReadBatch(
+    const std::vector<int> &scan_columns) {
+  if (unlikely(!reader_)) {
+    Open();
+    if (is_empty_) return nullptr;
+  }
+
+  for (;;) {
+    auto vec_reader = dynamic_cast<PaxVecReader *>(reader_.get());
+    Assert(vec_reader);
+    auto batch = vec_reader->ReadBatch(scan_columns, current_block_number_);
+    if (batch) return batch;
+
+    reader_->Close();
+    reader_ = nullptr;
+    Open();
+    if (is_empty_) return nullptr;
+  }
+}
+#endif
 
 bool TableReader::GetTuple(TupleTableSlot *slot, ScanDirection direction,
                            size_t offset) {

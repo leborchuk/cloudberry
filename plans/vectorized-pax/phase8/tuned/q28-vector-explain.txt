@@ -1,0 +1,67 @@
+SET
+SET
+SET
+SET
+SET
+                                                               QUERY PLAN                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=64.020..64.022 rows=2 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=64.019..64.020 rows=2 loops=1)
+         Merge Key: (avg(length(url)))
+         ->  Limit (actual time=63.355..63.389 rows=1 loops=1)
+               ->  Sort (actual time=63.355..63.387 rows=1 loops=1)
+                     Sort Key: (avg(length(url))) DESC
+                     Sort Method:  quicksort  Memory: 75kB
+                     ->  Finalize HashAggregate (actual time=63.328..63.338 rows=1 loops=1)
+                           Group Key: counterid
+                           Filter: (count(*) > 100000)
+                           Rows Removed by Filter: 2
+                           Extra Text: (seg0)   hash table(s): 1; chain length 1.0 avg, 1 max; using 1 of 4 buckets; total 1 expansions.
+ 
+                           ->  Redistribute Motion 3:3  (slice2; segments: 3) (actual time=57.362..63.465 rows=8 loops=1)
+                                 Hash Key: counterid
+                                 ->  Custom Scan (Vectorized Region) on hits_pax_tuned (actual time=56.740..56.743 rows=7 loops=1)
+                                       Operators: VecScan(pax) -> VecFilter -> VecHashAgg(avg, count)
+                                       Boundary: group keys and stock partial aggregate states
+ Planning Time: 0.306 ms
+   (slice0)    Executor memory: 143K bytes.
+ * (slice1)    Executor memory: 134K bytes avg x 3x(0) workers, 134K bytes max (seg0).  Work_mem: 24K bytes max, 24K bytes wanted.
+   (slice2)    Executor memory: 118K bytes avg x 3x(0) workers, 118K bytes max (seg0).
+ Memory used:  128000kB
+ Memory wanted:  548kB
+ Optimizer: Postgres query optimizer
+ Execution Time: 67.963 ms
+(26 rows)
+
+SET
+                                                               QUERY PLAN                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=58.760..58.762 rows=2 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=58.759..58.760 rows=2 loops=1)
+         Merge Key: (avg(length(url)))
+         ->  Sort (actual time=58.367..58.369 rows=1 loops=1)
+               Sort Key: (avg(length(url))) DESC
+               Sort Method:  quicksort  Memory: 75kB
+               ->  Result (actual time=58.356..58.361 rows=1 loops=1)
+                     Filter: ((count(*)) > 100000)
+                     ->  Finalize HashAggregate (actual time=58.353..58.359 rows=3 loops=1)
+                           Group Key: counterid
+                           Extra Text: (seg0)   hash table(s): 1; chain length 1.0 avg, 1 max; using 1 of 4 buckets; total 1 expansions.
+ 
+                           Extra Text: (seg1)   hash table(s): 1; chain length 1.0 avg, 1 max; using 3 of 8 buckets; total 2 expansions.
+ 
+                           ->  Redistribute Motion 3:3  (slice2; segments: 3) (actual time=52.013..58.408 rows=8 loops=1)
+                                 Hash Key: counterid
+                                 ->  Custom Scan (Vectorized Region) on hits_pax_tuned (actual time=54.473..54.475 rows=7 loops=1)
+                                       Operators: VecScan(pax) -> VecFilter -> VecHashAgg(avg, count, count)
+                                       Boundary: group keys and stock partial aggregate states
+ Planning Time: 7.507 ms
+   (slice0)    Executor memory: 119K bytes.
+ * (slice1)    Executor memory: 33K bytes avg x 3x(0) workers, 33K bytes max (seg1).  Work_mem: 25K bytes max, 24K bytes wanted.
+   (slice2)    Executor memory: 114K bytes avg x 3x(0) workers, 114K bytes max (seg0).
+ Memory used:  128000kB
+ Memory wanted:  548kB
+ Optimizer: GPORCA
+ Execution Time: 60.000 ms
+(27 rows)
+

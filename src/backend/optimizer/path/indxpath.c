@@ -796,16 +796,19 @@ get_index_paths(PlannerInfo *root, RelOptInfo *rel,
 			/*
 			 * PAX shares AO's planner concern: random TID fetch
 			 * re-decompresses whole stripes and bypasses the buffer pool.
-			 * Treat it as AO-like so only Bitmap paths survive add_path
-			 * here.
+			 * Keep AO/AOCS on bitmap paths, but allow PAX index-only paths.
 			 */
+			bool		indexonly = ipath->path.pathtype == T_IndexOnlyScan;
+
 			if ((!AMHandlerIsAO(rel->amhandler) &&
 				 !AMHandlerIsPAX(rel->amhandler)) ||
 				index->amcostestimate == bmcostestimate)
 				add_path(rel, (Path *) ipath, root);
-			else if (gp_enable_ao_indexscan && !IsA(ipath, IndexOnlyScan))
+			else if ((AMHandlerIsPAX(rel->amhandler) && indexonly) ||
+					 (gp_enable_ao_indexscan && !indexonly))
 			{
-				ipath->path.total_cost *= AO_INDEXSCAN_MAX_MULTIPLIER;
+				if (!AMHandlerIsPAX(rel->amhandler))
+					ipath->path.total_cost *= AO_INDEXSCAN_MAX_MULTIPLIER;
 				add_path(rel, (Path *) ipath, root);
 			}
 		}

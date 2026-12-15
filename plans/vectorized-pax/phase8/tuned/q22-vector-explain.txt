@@ -1,0 +1,62 @@
+SET
+SET
+SET
+SET
+SET
+                                                               QUERY PLAN                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=56.948..56.950 rows=1 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=56.946..56.948 rows=1 loops=1)
+         Merge Key: (count(*))
+         ->  Limit (actual time=56.484..56.487 rows=1 loops=1)
+               ->  Sort (actual time=56.483..56.485 rows=1 loops=1)
+                     Sort Key: (count(*)) DESC
+                     Sort Method:  quicksort  Memory: 75kB
+                     ->  GroupAggregate (actual time=56.448..56.449 rows=1 loops=1)
+                           Group Key: searchphrase
+                           ->  Sort (actual time=56.440..56.441 rows=2 loops=1)
+                                 Sort Key: searchphrase
+                                 Sort Method:  quicksort  Memory: 75kB
+                                 ->  Redistribute Motion 3:3  (slice2; segments: 3) (actual time=53.019..56.423 rows=2 loops=1)
+                                       Hash Key: searchphrase
+                                       ->  Custom Scan (Vectorized Region) on hits_pax_tuned (actual time=27.503..51.450 rows=2 loops=1)
+                                             Operators: VecScan(pax) -> VecFilter
+                                             Boundary: Arrow->TupleTableSlot
+ Planning Time: 0.403 ms
+   (slice0)    Executor memory: 142K bytes.
+   (slice1)    Executor memory: 267K bytes avg x 3x(0) workers, 267K bytes max (seg0).  Work_mem: 25K bytes max.
+   (slice2)    Executor memory: 119K bytes avg x 3x(0) workers, 119K bytes max (seg0).
+ Memory used:  128000kB
+ Optimizer: Postgres query optimizer
+ Execution Time: 61.205 ms
+(24 rows)
+
+SET
+                                                                QUERY PLAN                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=37.746..37.748 rows=1 loops=1)
+   ->  Gather Motion 3:1  (slice1; segments: 3) (actual time=37.745..37.746 rows=1 loops=1)
+         Merge Key: (count(*))
+         ->  Limit (actual time=37.231..37.234 rows=1 loops=1)
+               ->  Sort (actual time=37.230..37.232 rows=1 loops=1)
+                     Sort Key: (count(*)) DESC
+                     Sort Method:  quicksort  Memory: 75kB
+                     ->  Finalize HashAggregate (actual time=37.215..37.226 rows=1 loops=1)
+                           Group Key: searchphrase
+                           Extra Text: (seg0)   hash table(s): 1; chain length 1.0 avg, 1 max; using 1 of 512 buckets; total 0 expansions.
+ 
+                           ->  Redistribute Motion 3:3  (slice2; segments: 3) (actual time=36.584..37.204 rows=1 loops=1)
+                                 Hash Key: searchphrase
+                                 ->  Custom Scan (Vectorized Region) on hits_pax_tuned (actual time=35.273..35.274 rows=1 loops=1)
+                                       Operators: VecScan(pax) -> VecFilter -> VecHashAgg(min, count)
+                                       Boundary: group keys and stock partial aggregate states
+ Planning Time: 9.735 ms
+   (slice0)    Executor memory: 119K bytes.
+ * (slice1)    Executor memory: 123K bytes avg x 3x(0) workers, 123K bytes max (seg0).  Work_mem: 37K bytes max, 37K bytes wanted.
+   (slice2)    Executor memory: 119K bytes avg x 3x(0) workers, 119K bytes max (seg0).
+ Memory used:  128000kB
+ Memory wanted:  572kB
+ Optimizer: GPORCA
+ Execution Time: 39.768 ms
+(24 rows)
+

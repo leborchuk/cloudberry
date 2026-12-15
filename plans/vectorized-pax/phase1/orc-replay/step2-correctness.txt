@@ -1,0 +1,4 @@
+hits-narrow rows=83856 digest=fbb2454f61ef7df9 groups=1
+hits-wide rows=83856 digest=a853cb5e9a21e56c groups=1
+mixed-wide rows=12000 digest=2d43db73bdd46ff9 groups=1
+mixed-deletes rows=10444 digest=e629a6ae821b2ba5 groups=1

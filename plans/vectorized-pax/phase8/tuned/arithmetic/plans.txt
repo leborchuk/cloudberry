@@ -1,0 +1,2284 @@
+
+q01 optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q01 optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax_tuned
+              Operators: VecScan(pax) -> VecAgg(count)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: Postgres query optimizer
+
+q01 optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q01 optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax_tuned
+              Operators: VecScan(pax) -> VecAgg(count)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: GPORCA
+
+q02 optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+                    Filter: (advengineid <> 0)
+Optimizer: Postgres query optimizer
+
+q02 optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax_tuned
+              Operators: VecScan(pax) -> VecFilter -> VecAgg(count)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: Postgres query optimizer
+
+q02 optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+                    Filter: (advengineid <> 0)
+Optimizer: GPORCA
+
+q02 optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax_tuned
+              Operators: VecScan(pax) -> VecFilter -> VecAgg(count)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: GPORCA
+
+q03 optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q03 optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax_tuned
+              Operators: VecScan(pax) -> VecAgg(sum, count, avg)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: Postgres query optimizer
+
+q03 optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q03 optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax_tuned
+              Operators: VecScan(pax) -> VecAgg(sum, count, avg)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: GPORCA
+
+q04 optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q04 optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax_tuned
+              Operators: VecScan(pax) -> VecAgg(avg)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: Postgres query optimizer
+
+q04 optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q04 optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax_tuned
+              Operators: VecScan(pax) -> VecAgg(avg)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: GPORCA
+
+q05 optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q05 optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax_tuned
+              Operators: VecScan(pax) -> VecAgg(count)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: Postgres query optimizer
+
+q05 optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q05 optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax_tuned
+              Operators: VecScan(pax) -> VecAgg(count)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: GPORCA
+
+q06 optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  HashAggregate
+                    Group Key: searchphrase
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: searchphrase
+                          ->  Streaming HashAggregate
+                                Group Key: searchphrase
+                                ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q06 optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  HashAggregate
+                    Group Key: searchphrase
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: searchphrase
+                          ->  Streaming HashAggregate
+                                Group Key: searchphrase
+                                ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q06 optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                    Hash Key: searchphrase
+                    ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q06 optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                    Hash Key: searchphrase
+                    ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q07 optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q07 optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax_tuned
+              Operators: VecScan(pax) -> VecAgg(min, max)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: Postgres query optimizer
+
+q07 optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q07 optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax_tuned
+              Operators: VecScan(pax) -> VecAgg(min, max)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: GPORCA
+
+q08 optimizer=off vec_exec.mode=off
+Gather Motion 3:1  (slice1; segments: 3)
+  Merge Key: (count(*))
+  ->  Sort
+        Sort Key: (count(*)) DESC
+        ->  Finalize HashAggregate
+              Group Key: advengineid
+              ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                    Hash Key: advengineid
+                    ->  Streaming Partial HashAggregate
+                          Group Key: advengineid
+                          ->  Seq Scan on hits_pax_tuned
+                                Filter: (advengineid <> 0)
+Optimizer: Postgres query optimizer
+
+q08 optimizer=off vec_exec.mode=on
+Gather Motion 3:1  (slice1; segments: 3)
+  Merge Key: (count(*))
+  ->  Sort
+        Sort Key: (count(*)) DESC
+        ->  Finalize HashAggregate
+              Group Key: advengineid
+              ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                    Hash Key: advengineid
+                    ->  Streaming Partial HashAggregate
+                          Group Key: advengineid
+                          ->  Seq Scan on hits_pax_tuned
+                                Filter: (advengineid <> 0)
+Optimizer: Postgres query optimizer
+
+q08 optimizer=on vec_exec.mode=off
+Gather Motion 3:1  (slice1; segments: 3)
+  Merge Key: (count(*))
+  ->  Sort
+        Sort Key: (count(*)) DESC
+        ->  Finalize HashAggregate
+              Group Key: advengineid
+              ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                    Hash Key: advengineid
+                    ->  Streaming Partial HashAggregate
+                          Group Key: advengineid
+                          ->  Seq Scan on hits_pax_tuned
+                                Filter: (advengineid <> 0)
+Optimizer: GPORCA
+
+q08 optimizer=on vec_exec.mode=on
+Gather Motion 3:1  (slice1; segments: 3)
+  Merge Key: (count(*))
+  ->  Sort
+        Sort Key: (count(*)) DESC
+        ->  Finalize HashAggregate
+              Group Key: advengineid
+              ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                    Hash Key: advengineid
+                    ->  Streaming Partial HashAggregate
+                          Group Key: advengineid
+                          ->  Seq Scan on hits_pax_tuned
+                                Filter: (advengineid <> 0)
+Optimizer: GPORCA
+
+q09 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(userid)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: regionid
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: regionid
+                                ->  Partial HashAggregate
+                                      Group Key: regionid
+                                      ->  HashAggregate
+                                            Group Key: regionid, userid
+                                            ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q09 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(userid)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: regionid
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: regionid
+                                ->  Partial HashAggregate
+                                      Group Key: regionid
+                                      ->  HashAggregate
+                                            Group Key: regionid, userid
+                                            ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q09 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(userid)) DESC
+                    ->  HashAggregate
+                          Group Key: regionid
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: regionid
+                                ->  HashAggregate
+                                      Group Key: regionid, userid
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q09 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(userid)) DESC
+                    ->  HashAggregate
+                          Group Key: regionid
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: regionid
+                                ->  HashAggregate
+                                      Group Key: regionid, userid
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q10 optimizer=off vec_exec.mode=off
+Limit
+  ->  Sort
+        Sort Key: (count(*)) DESC
+        ->  Finalize GroupAggregate
+              Group Key: regionid
+              ->  Gather Motion 3:1  (slice1; segments: 3)
+                    Merge Key: regionid
+                    ->  Partial GroupAggregate
+                          Group Key: regionid
+                          ->  Sort
+                                Sort Key: regionid, userid
+                                ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q10 optimizer=off vec_exec.mode=on
+Limit
+  ->  Sort
+        Sort Key: (count(*)) DESC
+        ->  Finalize GroupAggregate
+              Group Key: regionid
+              ->  Gather Motion 3:1  (slice1; segments: 3)
+                    Merge Key: regionid
+                    ->  Partial GroupAggregate
+                          Group Key: regionid
+                          ->  Sort
+                                Sort Key: regionid, userid
+                                ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q10 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: regionid
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: regionid
+                                ->  Partial HashAggregate
+                                      Group Key: regionid, userid
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q10 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: regionid
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: regionid
+                                ->  Partial HashAggregate
+                                      Group Key: regionid, userid
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q11 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(userid)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: mobilephonemodel
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: mobilephonemodel
+                                ->  Partial HashAggregate
+                                      Group Key: mobilephonemodel
+                                      ->  HashAggregate
+                                            Group Key: mobilephonemodel, userid
+                                            ->  Seq Scan on hits_pax_tuned
+                                                  Filter: (mobilephonemodel <> ''::text)
+Optimizer: Postgres query optimizer
+
+q11 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(userid)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: mobilephonemodel
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: mobilephonemodel
+                                ->  Partial HashAggregate
+                                      Group Key: mobilephonemodel
+                                      ->  HashAggregate
+                                            Group Key: mobilephonemodel, userid
+                                            ->  Seq Scan on hits_pax_tuned
+                                                  Filter: (mobilephonemodel <> ''::text)
+Optimizer: Postgres query optimizer
+
+q11 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Sort
+              Sort Key: (count(userid)) DESC
+              ->  HashAggregate
+                    Group Key: mobilephonemodel
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: mobilephonemodel
+                          ->  HashAggregate
+                                Group Key: mobilephonemodel, userid
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (mobilephonemodel <> ''::text)
+Optimizer: GPORCA
+
+q11 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Sort
+              Sort Key: (count(userid)) DESC
+              ->  HashAggregate
+                    Group Key: mobilephonemodel
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: mobilephonemodel
+                          ->  HashAggregate
+                                Group Key: mobilephonemodel, userid
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (mobilephonemodel <> ''::text)
+Optimizer: GPORCA
+
+q12 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(userid)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: mobilephone, mobilephonemodel
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: mobilephone, mobilephonemodel
+                                ->  Partial HashAggregate
+                                      Group Key: mobilephone, mobilephonemodel
+                                      ->  HashAggregate
+                                            Group Key: mobilephone, mobilephonemodel, userid
+                                            ->  Seq Scan on hits_pax_tuned
+                                                  Filter: (mobilephonemodel <> ''::text)
+Optimizer: Postgres query optimizer
+
+q12 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(userid)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: mobilephone, mobilephonemodel
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: mobilephone, mobilephonemodel
+                                ->  Partial HashAggregate
+                                      Group Key: mobilephone, mobilephonemodel
+                                      ->  HashAggregate
+                                            Group Key: mobilephone, mobilephonemodel, userid
+                                            ->  Seq Scan on hits_pax_tuned
+                                                  Filter: (mobilephonemodel <> ''::text)
+Optimizer: Postgres query optimizer
+
+q12 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(userid)) DESC
+                    ->  HashAggregate
+                          Group Key: mobilephone, mobilephonemodel
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: mobilephone, mobilephonemodel
+                                ->  HashAggregate
+                                      Group Key: mobilephone, mobilephonemodel, userid
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: (mobilephonemodel <> ''::text)
+Optimizer: GPORCA
+
+q12 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(userid)) DESC
+                    ->  HashAggregate
+                          Group Key: mobilephone, mobilephonemodel
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: mobilephone, mobilephonemodel
+                                ->  HashAggregate
+                                      Group Key: mobilephone, mobilephonemodel, userid
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: (mobilephonemodel <> ''::text)
+Optimizer: GPORCA
+
+q13 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchphrase
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: searchphrase
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q13 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchphrase
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: searchphrase
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q13 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchphrase
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: searchphrase
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q13 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchphrase
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: searchphrase
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q14 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(userid)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchphrase
+                                ->  Partial HashAggregate
+                                      Group Key: searchphrase
+                                      ->  HashAggregate
+                                            Group Key: searchphrase, userid
+                                            ->  Seq Scan on hits_pax_tuned
+                                                  Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q14 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(userid)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchphrase
+                                ->  Partial HashAggregate
+                                      Group Key: searchphrase
+                                      ->  HashAggregate
+                                            Group Key: searchphrase, userid
+                                            ->  Seq Scan on hits_pax_tuned
+                                                  Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q14 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(userid)) DESC
+                    ->  HashAggregate
+                          Group Key: searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchphrase
+                                ->  HashAggregate
+                                      Group Key: searchphrase, userid
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q14 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(userid))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(userid)) DESC
+                    ->  HashAggregate
+                          Group Key: searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchphrase
+                                ->  HashAggregate
+                                      Group Key: searchphrase, userid
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q15 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: searchengineid, searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchengineid, searchphrase
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q15 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: searchengineid, searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchengineid, searchphrase
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q15 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: searchengineid, searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchengineid, searchphrase
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q15 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: searchengineid, searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchengineid, searchphrase
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q16 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: userid
+                          ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q16 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: userid
+                          ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q16 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: userid
+                          ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q16 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: userid
+                          ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q17 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: userid, searchphrase
+                          ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q17 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: userid, searchphrase
+                          ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q17 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: userid, searchphrase
+                          ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q17 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: userid, searchphrase
+                          ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q18 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Limit
+              ->  HashAggregate
+                    Group Key: userid, searchphrase
+                    ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q18 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Limit
+              ->  HashAggregate
+                    Group Key: userid, searchphrase
+                    ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q18 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Limit
+              ->  HashAggregate
+                    Group Key: userid, searchphrase
+                    ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q18 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Limit
+              ->  HashAggregate
+                    Group Key: userid, searchphrase
+                    ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q19 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: userid, EXTRACT(minute FROM eventtime), searchphrase
+                          ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q19 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: userid, EXTRACT(minute FROM eventtime), searchphrase
+                          ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q19 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: userid, EXTRACT(minute FROM eventtime), searchphrase
+                          ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q19 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: userid, EXTRACT(minute FROM eventtime), searchphrase
+                          ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q20 optimizer=off vec_exec.mode=off
+Gather Motion 1:1  (slice1; segments: 1)
+  ->  Seq Scan on hits_pax_tuned
+        Filter: (userid = '435090932899640449'::bigint)
+Optimizer: Postgres query optimizer
+
+q20 optimizer=off vec_exec.mode=on
+Gather Motion 1:1  (slice1; segments: 1)
+  ->  Seq Scan on hits_pax_tuned
+        Filter: (userid = '435090932899640449'::bigint)
+Optimizer: Postgres query optimizer
+
+q20 optimizer=on vec_exec.mode=off
+Gather Motion 1:1  (slice1; segments: 1)
+  ->  Seq Scan on hits_pax_tuned
+        Filter: (userid = '435090932899640449'::bigint)
+Optimizer: GPORCA
+
+q20 optimizer=on vec_exec.mode=on
+Gather Motion 1:1  (slice1; segments: 1)
+  ->  Seq Scan on hits_pax_tuned
+        Filter: (userid = '435090932899640449'::bigint)
+Optimizer: GPORCA
+
+q21 optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+                    Filter: (url ~~ '%google%'::text)
+Optimizer: Postgres query optimizer
+
+q21 optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+                    Filter: (url ~~ '%google%'::text)
+Optimizer: Postgres query optimizer
+
+q21 optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+                    Filter: (url ~~ '%google%'::text)
+Optimizer: GPORCA
+
+q21 optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+                    Filter: (url ~~ '%google%'::text)
+Optimizer: GPORCA
+
+q22 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  GroupAggregate
+                          Group Key: searchphrase
+                          ->  Sort
+                                Sort Key: searchphrase
+                                ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                      Hash Key: searchphrase
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((url ~~ '%google%'::text) AND (searchphrase <> ''::text))
+Optimizer: Postgres query optimizer
+
+q22 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  GroupAggregate
+                          Group Key: searchphrase
+                          ->  Sort
+                                Sort Key: searchphrase
+                                ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                      Hash Key: searchphrase
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((url ~~ '%google%'::text) AND (searchphrase <> ''::text))
+Optimizer: Postgres query optimizer
+
+q22 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchphrase
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: searchphrase
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((url ~~ '%google%'::text) AND (searchphrase <> ''::text))
+Optimizer: GPORCA
+
+q22 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchphrase
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: searchphrase
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((url ~~ '%google%'::text) AND (searchphrase <> ''::text))
+Optimizer: GPORCA
+
+q23 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  GroupAggregate
+                          Group Key: searchphrase
+                          ->  Sort
+                                Sort Key: searchphrase, userid
+                                ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                      Hash Key: searchphrase
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((title ~~ '%Google%'::text) AND (url !~~ '%.google.%'::text) AND (searchphrase <> ''::text))
+Optimizer: Postgres query optimizer
+
+q23 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  GroupAggregate
+                          Group Key: searchphrase
+                          ->  Sort
+                                Sort Key: searchphrase, userid
+                                ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                      Hash Key: searchphrase
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((title ~~ '%Google%'::text) AND (url !~~ '%.google.%'::text) AND (searchphrase <> ''::text))
+Optimizer: Postgres query optimizer
+
+q23 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchphrase
+                                ->  Partial HashAggregate
+                                      Group Key: searchphrase, userid
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((title ~~ '%Google%'::text) AND (url !~~ '%.google.%'::text) AND (searchphrase <> ''::text))
+Optimizer: GPORCA
+
+q23 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: searchphrase
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchphrase
+                                ->  Partial HashAggregate
+                                      Group Key: searchphrase, userid
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((title ~~ '%Google%'::text) AND (url !~~ '%.google.%'::text) AND (searchphrase <> ''::text))
+Optimizer: GPORCA
+
+q24 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: eventtime
+        ->  Limit
+              ->  Sort
+                    Sort Key: eventtime
+                    ->  Seq Scan on hits_pax_tuned
+                          Filter: (url ~~ '%google%'::text)
+Optimizer: Postgres query optimizer
+
+q24 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: eventtime
+        ->  Limit
+              ->  Sort
+                    Sort Key: eventtime
+                    ->  Seq Scan on hits_pax_tuned
+                          Filter: (url ~~ '%google%'::text)
+Optimizer: Postgres query optimizer
+
+q24 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: eventtime
+        ->  Limit
+              ->  Sort
+                    Sort Key: eventtime
+                    ->  Seq Scan on hits_pax_tuned
+                          Filter: (url ~~ '%google%'::text)
+Optimizer: GPORCA
+
+q24 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: eventtime
+        ->  Limit
+              ->  Sort
+                    Sort Key: eventtime
+                    ->  Seq Scan on hits_pax_tuned
+                          Filter: (url ~~ '%google%'::text)
+Optimizer: GPORCA
+
+q25 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: eventtime
+        ->  Limit
+              ->  Sort
+                    Sort Key: eventtime
+                    ->  Seq Scan on hits_pax_tuned
+                          Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q25 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: eventtime
+        ->  Limit
+              ->  Sort
+                    Sort Key: eventtime
+                    ->  Seq Scan on hits_pax_tuned
+                          Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q25 optimizer=on vec_exec.mode=off
+Result
+  ->  Limit
+        ->  Gather Motion 3:1  (slice1; segments: 3)
+              Merge Key: eventtime
+              ->  Limit
+                    ->  Result
+                          ->  Sort
+                                Sort Key: eventtime
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q25 optimizer=on vec_exec.mode=on
+Result
+  ->  Limit
+        ->  Gather Motion 3:1  (slice1; segments: 3)
+              Merge Key: eventtime
+              ->  Limit
+                    ->  Result
+                          ->  Sort
+                                Sort Key: eventtime
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q26 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: searchphrase
+        ->  Limit
+              ->  Sort
+                    Sort Key: searchphrase
+                    ->  Seq Scan on hits_pax_tuned
+                          Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q26 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: searchphrase
+        ->  Limit
+              ->  Sort
+                    Sort Key: searchphrase
+                    ->  Seq Scan on hits_pax_tuned
+                          Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q26 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: searchphrase
+        ->  Limit
+              ->  Sort
+                    Sort Key: searchphrase
+                    ->  Seq Scan on hits_pax_tuned
+                          Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q26 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: searchphrase
+        ->  Limit
+              ->  Sort
+                    Sort Key: searchphrase
+                    ->  Seq Scan on hits_pax_tuned
+                          Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q27 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: eventtime, searchphrase
+        ->  Limit
+              ->  Sort
+                    Sort Key: eventtime, searchphrase
+                    ->  Seq Scan on hits_pax_tuned
+                          Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q27 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: eventtime, searchphrase
+        ->  Limit
+              ->  Sort
+                    Sort Key: eventtime, searchphrase
+                    ->  Seq Scan on hits_pax_tuned
+                          Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q27 optimizer=on vec_exec.mode=off
+Result
+  ->  Limit
+        ->  Gather Motion 3:1  (slice1; segments: 3)
+              Merge Key: eventtime, searchphrase
+              ->  Limit
+                    ->  Result
+                          ->  Sort
+                                Sort Key: eventtime, searchphrase
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q27 optimizer=on vec_exec.mode=on
+Result
+  ->  Limit
+        ->  Gather Motion 3:1  (slice1; segments: 3)
+              Merge Key: eventtime, searchphrase
+              ->  Limit
+                    ->  Result
+                          ->  Sort
+                                Sort Key: eventtime, searchphrase
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q28 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (avg(length(url)))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (avg(length(url))) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: counterid
+                          Filter: (count(*) > 100000)
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: counterid
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: counterid
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: (url <> ''::text)
+Optimizer: Postgres query optimizer
+
+q28 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (avg(length(url)))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (avg(length(url))) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: counterid
+                          Filter: (count(*) > 100000)
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: counterid
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: counterid
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: (url <> ''::text)
+Optimizer: Postgres query optimizer
+
+q28 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (avg(length(url)))
+        ->  Sort
+              Sort Key: (avg(length(url))) DESC
+              ->  Result
+                    Filter: ((count(*)) > 100000)
+                    ->  Finalize HashAggregate
+                          Group Key: counterid
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: counterid
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: counterid
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: (url <> ''::text)
+Optimizer: GPORCA
+
+q28 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (avg(length(url)))
+        ->  Sort
+              Sort Key: (avg(length(url))) DESC
+              ->  Result
+                    Filter: ((count(*)) > 100000)
+                    ->  Finalize HashAggregate
+                          Group Key: counterid
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: counterid
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: counterid
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: (url <> ''::text)
+Optimizer: GPORCA
+
+q29 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (avg(length(referer)))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (avg(length(referer))) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: (regexp_replace(referer, '^https?://(?:www\.)?([^/]+)/.*$'::text, '\1'::text))
+                          Filter: (count(*) > 100000)
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (regexp_replace(referer, '^https?://(?:www\.)?([^/]+)/.*$'::text, '\1'::text))
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: regexp_replace(referer, '^https?://(?:www\.)?([^/]+)/.*$'::text, '\1'::text)
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: (referer <> ''::text)
+Optimizer: Postgres query optimizer
+
+q29 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (avg(length(referer)))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (avg(length(referer))) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: (regexp_replace(referer, '^https?://(?:www\.)?([^/]+)/.*$'::text, '\1'::text))
+                          Filter: (count(*) > 100000)
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (regexp_replace(referer, '^https?://(?:www\.)?([^/]+)/.*$'::text, '\1'::text))
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: regexp_replace(referer, '^https?://(?:www\.)?([^/]+)/.*$'::text, '\1'::text)
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: (referer <> ''::text)
+Optimizer: Postgres query optimizer
+
+q29 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (avg(length(referer)))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (avg(length(referer))) DESC
+                    ->  Result
+                          Filter: ((count(*)) > 100000)
+                          ->  Finalize HashAggregate
+                                Group Key: (regexp_replace(referer, '^https?://(?:www\.)?([^/]+)/.*$'::text, '\1'::text))
+                                ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                      Hash Key: (regexp_replace(referer, '^https?://(?:www\.)?([^/]+)/.*$'::text, '\1'::text))
+                                      ->  Streaming Partial HashAggregate
+                                            Group Key: regexp_replace(referer, '^https?://(?:www\.)?([^/]+)/.*$'::text, '\1'::text)
+                                            ->  Seq Scan on hits_pax_tuned
+                                                  Filter: (referer <> ''::text)
+Optimizer: GPORCA
+
+q29 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (avg(length(referer)))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (avg(length(referer))) DESC
+                    ->  Result
+                          Filter: ((count(*)) > 100000)
+                          ->  Finalize HashAggregate
+                                Group Key: (regexp_replace(referer, '^https?://(?:www\.)?([^/]+)/.*$'::text, '\1'::text))
+                                ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                      Hash Key: (regexp_replace(referer, '^https?://(?:www\.)?([^/]+)/.*$'::text, '\1'::text))
+                                      ->  Streaming Partial HashAggregate
+                                            Group Key: regexp_replace(referer, '^https?://(?:www\.)?([^/]+)/.*$'::text, '\1'::text)
+                                            ->  Seq Scan on hits_pax_tuned
+                                                  Filter: (referer <> ''::text)
+Optimizer: GPORCA
+
+q30 optimizer=off vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q30 optimizer=off vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax_tuned
+              Operators: VecScan(pax) -> VecAgg(sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: Postgres query optimizer
+
+q30 optimizer=on vec_exec.mode=off
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Partial Aggregate
+              ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q30 optimizer=on vec_exec.mode=on
+Finalize Aggregate
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        ->  Custom Scan (Vectorized Region) on hits_pax_tuned
+              Operators: VecScan(pax) -> VecAgg(sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum, sum)
+              Boundary: stock partial aggregate states; one tuple per segment
+Optimizer: GPORCA
+
+q31 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: searchengineid, clientip
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchengineid, clientip
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q31 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: searchengineid, clientip
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchengineid, clientip
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q31 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: searchengineid, clientip
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchengineid, clientip
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q31 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: searchengineid, clientip
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: searchengineid, clientip
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q32 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: watchid, clientip
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: watchid, clientip
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q32 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: watchid, clientip
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: watchid, clientip
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: Postgres query optimizer
+
+q32 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: watchid, clientip
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: watchid, clientip
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q32 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: watchid, clientip
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: watchid, clientip
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: (searchphrase <> ''::text)
+Optimizer: GPORCA
+
+q33 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: watchid, clientip
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: watchid, clientip
+                                ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q33 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: watchid, clientip
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: watchid, clientip
+                                ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q33 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: watchid, clientip
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: watchid, clientip
+                                ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q33 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: watchid, clientip
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: watchid, clientip
+                                ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q34 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: url
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q34 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: url
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q34 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: url
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q34 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: url
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q35 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: url
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q35 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: url
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q35 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: (1), url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (1), url
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: 1, url
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q35 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: (1), url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (1), url
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: 1, url
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q36 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: clientip, ((clientip - 1)), ((clientip - 2)), ((clientip - 3))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: clientip, ((clientip - 1)), ((clientip - 2)), ((clientip - 3))
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: clientip, (clientip - 1), (clientip - 2), (clientip - 3)
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q36 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: clientip, ((clientip - 1)), ((clientip - 2)), ((clientip - 3))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: clientip, ((clientip - 1)), ((clientip - 2)), ((clientip - 3))
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: clientip, (clientip - 1), (clientip - 2), (clientip - 3)
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: Postgres query optimizer
+
+q36 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: clientip, ((clientip - 1)), ((clientip - 2)), ((clientip - 3))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: clientip, ((clientip - 1)), ((clientip - 2)), ((clientip - 3))
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: clientip, (clientip - 1), (clientip - 2), (clientip - 3)
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q36 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: clientip, ((clientip - 1)), ((clientip - 2)), ((clientip - 3))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: clientip, ((clientip - 1)), ((clientip - 2)), ((clientip - 3))
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: clientip, (clientip - 1), (clientip - 2), (clientip - 3)
+                                      ->  Seq Scan on hits_pax_tuned
+Optimizer: GPORCA
+
+q37 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: url
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (url <> ''::text) AND (counterid = 62) AND (dontcounthits = 0) AND (isrefresh = 0))
+Optimizer: Postgres query optimizer
+
+q37 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: url
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (url <> ''::text) AND (counterid = 62) AND (dontcounthits = 0) AND (isrefresh = 0))
+Optimizer: Postgres query optimizer
+
+q37 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: url
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((counterid = 62) AND (eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (dontcounthits = 0) AND (isrefresh = 0) AND (url <> ''::text))
+Optimizer: GPORCA
+
+q37 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: url
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((counterid = 62) AND (eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (dontcounthits = 0) AND (isrefresh = 0) AND (url <> ''::text))
+Optimizer: GPORCA
+
+q38 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: title
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: title
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: title
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (title <> ''::text) AND (counterid = 62) AND (dontcounthits = 0) AND (isrefresh = 0))
+Optimizer: Postgres query optimizer
+
+q38 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: title
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: title
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: title
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (title <> ''::text) AND (counterid = 62) AND (dontcounthits = 0) AND (isrefresh = 0))
+Optimizer: Postgres query optimizer
+
+q38 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: title
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: title
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: title
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((counterid = 62) AND (eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (dontcounthits = 0) AND (isrefresh = 0) AND (title <> ''::text))
+Optimizer: GPORCA
+
+q38 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  Finalize HashAggregate
+                          Group Key: title
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: title
+                                ->  Streaming Partial HashAggregate
+                                      Group Key: title
+                                      ->  Seq Scan on hits_pax_tuned
+                                            Filter: ((counterid = 62) AND (eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (dontcounthits = 0) AND (isrefresh = 0) AND (title <> ''::text))
+Optimizer: GPORCA
+
+q39 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: ((eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (islink <> 0) AND (counterid = 62) AND (isrefresh = 0) AND (isdownload = 0))
+Optimizer: Postgres query optimizer
+
+q39 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: url
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: ((eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (islink <> 0) AND (counterid = 62) AND (isrefresh = 0) AND (isdownload = 0))
+Optimizer: Postgres query optimizer
+
+q39 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Sort
+              Sort Key: (count(*)) DESC
+              ->  HashAggregate
+                    Group Key: url
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: url
+                          ->  Seq Scan on hits_pax_tuned
+                                Filter: ((counterid = 62) AND (eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (isrefresh = 0) AND (islink <> 0) AND (isdownload = 0))
+Optimizer: GPORCA
+
+q39 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Sort
+              Sort Key: (count(*)) DESC
+              ->  HashAggregate
+                    Group Key: url
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: url
+                          ->  Seq Scan on hits_pax_tuned
+                                Filter: ((counterid = 62) AND (eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (isrefresh = 0) AND (islink <> 0) AND (isdownload = 0))
+Optimizer: GPORCA
+
+q40 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: traficsourceid, searchengineid, advengineid, (CASE WHEN ((searchengineid = 0) AND (advengineid = 0)) THEN referer ELSE ''::text END), url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: traficsourceid, searchengineid, advengineid, (CASE WHEN ((searchengineid = 0) AND (advengineid = 0)) THEN referer ELSE ''::text END), url
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: ((eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (counterid = 62) AND (isrefresh = 0))
+Optimizer: Postgres query optimizer
+
+q40 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: traficsourceid, searchengineid, advengineid, (CASE WHEN ((searchengineid = 0) AND (advengineid = 0)) THEN referer ELSE ''::text END), url
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: traficsourceid, searchengineid, advengineid, (CASE WHEN ((searchengineid = 0) AND (advengineid = 0)) THEN referer ELSE ''::text END), url
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: ((eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (counterid = 62) AND (isrefresh = 0))
+Optimizer: Postgres query optimizer
+
+q40 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Sort
+              Sort Key: (count(*)) DESC
+              ->  HashAggregate
+                    Group Key: traficsourceid, searchengineid, advengineid, (CASE WHEN ((searchengineid = 0) AND (advengineid = 0)) THEN referer ELSE ''::text END), url
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: traficsourceid, searchengineid, advengineid, (CASE WHEN ((searchengineid = 0) AND (advengineid = 0)) THEN referer ELSE ''::text END), url
+                          ->  Seq Scan on hits_pax_tuned
+                                Filter: ((counterid = 62) AND (eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (isrefresh = 0))
+Optimizer: GPORCA
+
+q40 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Sort
+              Sort Key: (count(*)) DESC
+              ->  HashAggregate
+                    Group Key: traficsourceid, searchengineid, advengineid, (CASE WHEN ((searchengineid = 0) AND (advengineid = 0)) THEN referer ELSE ''::text END), url
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: traficsourceid, searchengineid, advengineid, (CASE WHEN ((searchengineid = 0) AND (advengineid = 0)) THEN referer ELSE ''::text END), url
+                          ->  Seq Scan on hits_pax_tuned
+                                Filter: ((counterid = 62) AND (eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (isrefresh = 0))
+Optimizer: GPORCA
+
+q41 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: urlhash, eventdate
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: urlhash, eventdate
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: ((eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (traficsourceid = ANY ('{-1,6}'::integer[])) AND (counterid = 62) AND (isrefresh = 0) AND (refererhash = '3594120000172545465'::bigint))
+Optimizer: Postgres query optimizer
+
+q41 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: urlhash, eventdate
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: urlhash, eventdate
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: ((eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (traficsourceid = ANY ('{-1,6}'::integer[])) AND (counterid = 62) AND (isrefresh = 0) AND (refererhash = '3594120000172545465'::bigint))
+Optimizer: Postgres query optimizer
+
+q41 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Sort
+              Sort Key: (count(*)) DESC
+              ->  HashAggregate
+                    Group Key: urlhash, eventdate
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: urlhash, eventdate
+                          ->  Seq Scan on hits_pax_tuned
+                                Filter: ((counterid = 62) AND (eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (isrefresh = 0) AND (traficsourceid = ANY ('{-1,6}'::integer[])) AND (refererhash = '3594120000172545465'::bigint))
+Optimizer: GPORCA
+
+q41 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Sort
+              Sort Key: (count(*)) DESC
+              ->  HashAggregate
+                    Group Key: urlhash, eventdate
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: urlhash, eventdate
+                          ->  Seq Scan on hits_pax_tuned
+                                Filter: ((counterid = 62) AND (eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (isrefresh = 0) AND (traficsourceid = ANY ('{-1,6}'::integer[])) AND (refererhash = '3594120000172545465'::bigint))
+Optimizer: GPORCA
+
+q42 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: windowclientwidth, windowclientheight
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: windowclientwidth, windowclientheight
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: ((eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (counterid = 62) AND (isrefresh = 0) AND (dontcounthits = 0) AND (urlhash = '2868770270353813622'::bigint))
+Optimizer: Postgres query optimizer
+
+q42 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (count(*)) DESC
+                    ->  HashAggregate
+                          Group Key: windowclientwidth, windowclientheight
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: windowclientwidth, windowclientheight
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: ((eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (counterid = 62) AND (isrefresh = 0) AND (dontcounthits = 0) AND (urlhash = '2868770270353813622'::bigint))
+Optimizer: Postgres query optimizer
+
+q42 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Sort
+              Sort Key: (count(*)) DESC
+              ->  HashAggregate
+                    Group Key: windowclientwidth, windowclientheight
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: windowclientwidth, windowclientheight
+                          ->  Seq Scan on hits_pax_tuned
+                                Filter: ((counterid = 62) AND (eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (isrefresh = 0) AND (dontcounthits = 0) AND (urlhash = '2868770270353813622'::bigint))
+Optimizer: GPORCA
+
+q42 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (count(*))
+        ->  Sort
+              Sort Key: (count(*)) DESC
+              ->  HashAggregate
+                    Group Key: windowclientwidth, windowclientheight
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: windowclientwidth, windowclientheight
+                          ->  Seq Scan on hits_pax_tuned
+                                Filter: ((counterid = 62) AND (eventdate >= '2013-07-01'::date) AND (eventdate <= '2013-07-31'::date) AND (isrefresh = 0) AND (dontcounthits = 0) AND (urlhash = '2868770270353813622'::bigint))
+Optimizer: GPORCA
+
+q43 optimizer=off vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (date_trunc('minute'::text, eventtime))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (date_trunc('minute'::text, eventtime))
+                    ->  HashAggregate
+                          Group Key: (date_trunc('minute'::text, eventtime))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (date_trunc('minute'::text, eventtime))
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: ((eventdate >= '2013-07-14'::date) AND (eventdate <= '2013-07-15'::date) AND (counterid = 62) AND (isrefresh = 0) AND (dontcounthits = 0))
+Optimizer: Postgres query optimizer
+
+q43 optimizer=off vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (date_trunc('minute'::text, eventtime))
+        ->  Limit
+              ->  Sort
+                    Sort Key: (date_trunc('minute'::text, eventtime))
+                    ->  HashAggregate
+                          Group Key: (date_trunc('minute'::text, eventtime))
+                          ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                                Hash Key: (date_trunc('minute'::text, eventtime))
+                                ->  Seq Scan on hits_pax_tuned
+                                      Filter: ((eventdate >= '2013-07-14'::date) AND (eventdate <= '2013-07-15'::date) AND (counterid = 62) AND (isrefresh = 0) AND (dontcounthits = 0))
+Optimizer: Postgres query optimizer
+
+q43 optimizer=on vec_exec.mode=off
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (date_trunc('minute'::text, eventtime))
+        ->  Sort
+              Sort Key: (date_trunc('minute'::text, eventtime))
+              ->  HashAggregate
+                    Group Key: (date_trunc('minute'::text, eventtime))
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: (date_trunc('minute'::text, eventtime))
+                          ->  Seq Scan on hits_pax_tuned
+                                Filter: ((counterid = 62) AND (eventdate >= '2013-07-14'::date) AND (eventdate <= '2013-07-15'::date) AND (isrefresh = 0) AND (dontcounthits = 0))
+Optimizer: GPORCA
+
+q43 optimizer=on vec_exec.mode=on
+Limit
+  ->  Gather Motion 3:1  (slice1; segments: 3)
+        Merge Key: (date_trunc('minute'::text, eventtime))
+        ->  Sort
+              Sort Key: (date_trunc('minute'::text, eventtime))
+              ->  HashAggregate
+                    Group Key: (date_trunc('minute'::text, eventtime))
+                    ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                          Hash Key: (date_trunc('minute'::text, eventtime))
+                          ->  Seq Scan on hits_pax_tuned
+                                Filter: ((counterid = 62) AND (eventdate >= '2013-07-14'::date) AND (eventdate <= '2013-07-15'::date) AND (isrefresh = 0) AND (dontcounthits = 0))
+Optimizer: GPORCA

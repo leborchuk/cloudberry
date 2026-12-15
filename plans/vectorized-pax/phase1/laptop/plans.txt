@@ -1,0 +1,240 @@
+
+--- optimizer=off vec_exec=off q0 lineitem_sf10_pax ---
+SET
+SET
+SET
+Finalize Aggregate  (cost=270433.94..270433.95 rows=1 width=8) (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=270433.88..270433.93 rows=3 width=8) (actual rows=3 loops=1)
+        ->  Partial Aggregate  (cost=270433.88..270433.89 rows=1 width=8) (actual rows=1 loops=1)
+              Buffers: shared hit=75
+              ->  Seq Scan on lineitem_sf10_pax  (cost=0.00..220445.51 rows=19995351 width=0) (actual rows=20008821 loops=1)
+                    Buffers: shared hit=75
+Planning:
+  Buffers: shared hit=36 read=2
+Planning Time: 0.194 ms
+  (slice0)    Executor memory: 30K bytes.
+  (slice1)    Executor memory: 121K bytes avg x 3x(0) workers, 121K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 1984.630 ms
+
+--- optimizer=off vec_exec=on q0 lineitem_sf10_pax ---
+SET
+SET
+SET
+Finalize Aggregate  (cost=270433.94..270433.95 rows=1 width=8) (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=270433.88..270433.93 rows=3 width=8) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on lineitem_sf10_pax  (cost=0.00..220445.51 rows=1 width=8) (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(count)
+              Boundary: int8 partial count; one tuple per segment
+              Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=38
+Planning Time: 0.144 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 63.938 ms
+
+--- optimizer=off vec_exec=off q0 hits_pax ---
+SET
+SET
+SET
+Finalize Aggregate  (cost=5125.72..5125.73 rows=1 width=8) (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=5125.67..5125.72 rows=3 width=8) (actual rows=3 loops=1)
+        ->  Partial Aggregate  (cost=5125.67..5125.68 rows=1 width=8) (actual rows=1 loops=1)
+              Buffers: shared hit=75
+              ->  Seq Scan on hits_pax  (cost=0.00..4292.33 rows=333333 width=0) (actual rows=337015 loops=1)
+                    Buffers: shared hit=75
+Planning:
+  Buffers: shared hit=38
+Planning Time: 0.314 ms
+  (slice0)    Executor memory: 33K bytes.
+  (slice1)    Executor memory: 122K bytes avg x 3x(0) workers, 122K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 22.644 ms
+
+--- optimizer=off vec_exec=on q0 hits_pax ---
+SET
+SET
+SET
+Finalize Aggregate  (cost=5125.72..5125.73 rows=1 width=8) (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=5125.67..5125.72 rows=3 width=8) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax  (cost=0.00..4292.33 rows=1 width=8) (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(count)
+              Boundary: int8 partial count; one tuple per segment
+              Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=38
+Planning Time: 0.366 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 4.564 ms
+
+--- optimizer=off vec_exec=off q1 hits_pax ---
+SET
+SET
+SET
+Finalize Aggregate  (cost=5137.45..5137.46 rows=1 width=8) (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=5137.39..5137.44 rows=3 width=8) (actual rows=3 loops=1)
+        ->  Partial Aggregate  (cost=5137.39..5137.40 rows=1 width=8) (actual rows=1 loops=1)
+              Buffers: shared hit=84
+              ->  Seq Scan on hits_pax  (cost=0.00..5125.67 rows=4689 width=0) (actual rows=4833 loops=1)
+                    Filter: (advengineid <> 0)
+                    Rows Removed by Filter: 329032
+                    Buffers: shared hit=84
+Planning:
+  Buffers: shared hit=44
+Planning Time: 0.354 ms
+  (slice0)    Executor memory: 34K bytes.
+  (slice1)    Executor memory: 123K bytes avg x 3x(0) workers, 123K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 25.428 ms
+
+--- optimizer=off vec_exec=on q1 hits_pax ---
+SET
+SET
+SET
+Finalize Aggregate  (cost=5137.45..5137.46 rows=1 width=8) (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=5137.39..5137.44 rows=3 width=8) (actual rows=3 loops=1)
+        ->  Partial Aggregate  (cost=5137.39..5137.40 rows=1 width=8) (actual rows=1 loops=1)
+              Buffers: shared hit=3
+              ->  Custom Scan (Vectorized Region) on hits_pax  (cost=0.00..5125.67 rows=4689 width=0) (actual rows=4833 loops=1)
+                    Filter: (advengineid <> 0)
+                    Rows Removed by Filter: 329032
+                    Operators: VecScan(pax)
+                    Boundary: Arrow->TupleTableSlot
+                    Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=44
+Planning Time: 0.602 ms
+  (slice0)    Executor memory: 118K bytes.
+  (slice1)    Executor memory: 124K bytes avg x 3x(0) workers, 124K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: Postgres query optimizer
+Execution Time: 24.843 ms
+
+--- optimizer=on vec_exec=off q0 lineitem_sf10_pax ---
+SET
+SET
+SET
+Finalize Aggregate  (cost=0.00..1996.84 rows=1 width=8) (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=0.00..1996.84 rows=1 width=8) (actual rows=3 loops=1)
+        ->  Partial Aggregate  (cost=0.00..1996.84 rows=1 width=8) (actual rows=1 loops=1)
+              Buffers: shared hit=75
+              ->  Seq Scan on lineitem_sf10_pax  (cost=0.00..1959.64 rows=19995351 width=1) (actual rows=20008821 loops=1)
+                    Buffers: shared hit=75
+Planning:
+  Buffers: shared hit=483 read=7
+Planning Time: 11.807 ms
+  (slice0)    Executor memory: 30K bytes.
+  (slice1)    Executor memory: 121K bytes avg x 3x(0) workers, 121K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: GPORCA
+Execution Time: 1693.132 ms
+
+--- optimizer=on vec_exec=on q0 lineitem_sf10_pax ---
+SET
+SET
+SET
+Finalize Aggregate  (cost=0.00..1996.84 rows=1 width=8) (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=0.00..1996.84 rows=1 width=8) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on lineitem_sf10_pax  (cost=0.00..1959.64 rows=1 width=8) (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(count)
+              Boundary: int8 partial count; one tuple per segment
+              Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=490
+Planning Time: 7.108 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: GPORCA
+Execution Time: 66.048 ms
+
+--- optimizer=on vec_exec=off q0 hits_pax ---
+SET
+SET
+SET
+Finalize Aggregate  (cost=0.00..552.25 rows=1 width=8) (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=0.00..552.25 rows=1 width=8) (actual rows=3 loops=1)
+        ->  Partial Aggregate  (cost=0.00..552.25 rows=1 width=8) (actual rows=1 loops=1)
+              Buffers: shared hit=75
+              ->  Seq Scan on hits_pax  (cost=0.00..551.63 rows=333334 width=1) (actual rows=337015 loops=1)
+                    Buffers: shared hit=75
+Planning:
+  Buffers: shared hit=632
+Planning Time: 5.774 ms
+  (slice0)    Executor memory: 33K bytes.
+  (slice1)    Executor memory: 122K bytes avg x 3x(0) workers, 122K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: GPORCA
+Execution Time: 23.212 ms
+
+--- optimizer=on vec_exec=on q0 hits_pax ---
+SET
+SET
+SET
+Finalize Aggregate  (cost=0.00..552.25 rows=1 width=8) (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=0.00..552.25 rows=1 width=8) (actual rows=3 loops=1)
+        ->  Custom Scan (Vectorized Region) on hits_pax  (cost=0.00..551.63 rows=1 width=8) (actual rows=1 loops=1)
+              Operators: VecScan(pax) -> VecAgg(count)
+              Boundary: int8 partial count; one tuple per segment
+              Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=632
+Planning Time: 11.893 ms
+  (slice0)    Executor memory: 114K bytes.
+  (slice1)    Executor memory: 112K bytes avg x 3x(0) workers, 112K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: GPORCA
+Execution Time: 3.316 ms
+
+--- optimizer=on vec_exec=off q1 hits_pax ---
+SET
+SET
+SET
+Finalize Aggregate  (cost=0.00..562.62 rows=1 width=8) (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=0.00..562.62 rows=1 width=8) (actual rows=3 loops=1)
+        ->  Partial Aggregate  (cost=0.00..562.62 rows=1 width=8) (actual rows=1 loops=1)
+              Buffers: shared hit=84
+              ->  Seq Scan on hits_pax  (cost=0.00..562.62 rows=4689 width=1) (actual rows=4833 loops=1)
+                    Filter: (advengineid <> 0)
+                    Rows Removed by Filter: 329032
+                    Buffers: shared hit=84
+Planning:
+  Buffers: shared hit=672 read=1
+Planning Time: 27.464 ms
+  (slice0)    Executor memory: 34K bytes.
+  (slice1)    Executor memory: 123K bytes avg x 3x(0) workers, 123K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: GPORCA
+Execution Time: 33.376 ms
+
+--- optimizer=on vec_exec=on q1 hits_pax ---
+SET
+SET
+SET
+Finalize Aggregate  (cost=0.00..562.62 rows=1 width=8) (actual rows=1 loops=1)
+  ->  Gather Motion 3:1  (slice1; segments: 3)  (cost=0.00..562.62 rows=1 width=8) (actual rows=3 loops=1)
+        ->  Partial Aggregate  (cost=0.00..562.62 rows=1 width=8) (actual rows=1 loops=1)
+              Buffers: shared hit=3
+              ->  Custom Scan (Vectorized Region) on hits_pax  (cost=0.00..562.62 rows=4689 width=1) (actual rows=4833 loops=1)
+                    Filter: (advengineid <> 0)
+                    Rows Removed by Filter: 329032
+                    Operators: VecScan(pax)
+                    Boundary: Arrow->TupleTableSlot
+                    Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=673
+Planning Time: 13.911 ms
+  (slice0)    Executor memory: 118K bytes.
+  (slice1)    Executor memory: 124K bytes avg x 3x(0) workers, 124K bytes max (seg0).
+Memory used:  128000kB
+Optimizer: GPORCA
+Execution Time: 23.114 ms

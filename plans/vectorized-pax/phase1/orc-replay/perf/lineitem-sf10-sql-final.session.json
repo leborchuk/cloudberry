@@ -1,0 +1,14 @@
+{
+  "timestamp": "2026-12-11T13:45:02.631179+03:00",
+  "table": "lineitem_sf10_pax",
+  "planner": "off",
+  "repeats_per_capture": 5,
+  "session_id": 67,
+  "qe_pid": 214058,
+  "qe_process": "214058 postgres: 15352, xifos phase1 127.0.0.1(48342) con67 seg0 idle",
+  "record_event": "cycles:u",
+  "record_frequency_hz": 199,
+  "call_graph": "dwarf,8192",
+  "stat_events": "task-clock,cycles,instructions,branches,branch-misses,cache-references,cache-misses,context-switches,cpu-migrations,page-faults",
+  "git_revision": "e149a986055a8a5333f5907a59b58d24f9479cbd"
+}

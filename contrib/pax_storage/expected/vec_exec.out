@@ -1,0 +1,708 @@
+SET client_min_messages = WARNING;
+SET timezone = 'UTC';
+CREATE TABLE pax_test.vec_exec (
+  id int4,
+  small_value int2,
+  large_value int8,
+  flag bool,
+  ratio float8,
+  day date,
+  ts timestamp,
+  tstz timestamptz,
+  string_value text,
+  varchar_value varchar(20),
+  char_value char(4),
+  numeric_value numeric
+) USING pax DISTRIBUTED BY (id);
+SET pax.max_tuples_per_group = 128;
+INSERT INTO pax_test.vec_exec
+SELECT i,
+       CASE WHEN i % 5 = 0 THEN NULL ELSE (i % 100)::int2 END,
+       i::int8 * 1000000000,
+       CASE WHEN i % 3 = 0 THEN NULL ELSE i % 2 = 0 END,
+       i::float8 / 4,
+       date '2000-01-01' + (i % 100),
+       timestamp '2000-01-01 00:00:00' + (i % 100) * interval '1 second',
+       timestamptz '2000-01-01 00:00:00+00' + (i % 100) * interval '1 second',
+       CASE WHEN i % 7 = 0 THEN NULL ELSE 'value-' || i END,
+       'varchar-' || i,
+       'c' || (i % 10),
+       i::numeric / 10
+FROM generate_series(1, 300) i;
+UPDATE pax_test.vec_exec
+SET char_value = CASE WHEN id % 10 = 1 THEN 'x'
+                      WHEN id % 10 = 2 THEN 'xy'
+                      WHEN id % 10 = 3 THEN 'xyz'
+                      ELSE char_value END;
+SET vec_exec.mode = on;
+SET optimizer = off;
+EXPLAIN (COSTS OFF) SELECT count(*) FROM pax_test.vec_exec;
+                                  QUERY PLAN                                   
+-------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Custom Scan (Vectorized Region) on vec_exec
+               Operators: VecScan(pax) -> VecAgg(count)
+               Boundary: stock partial aggregate states; one tuple per segment
+ Optimizer: Postgres query optimizer
+(6 rows)
+
+EXPLAIN (VERBOSE, COSTS OFF) SELECT count(*) FROM pax_test.vec_exec;
+                                  QUERY PLAN                                   
+-------------------------------------------------------------------------------
+ Finalize Aggregate
+   Output: count(*)
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Output: (PARTIAL count(*))
+         ->  Custom Scan (Vectorized Region) on pax_test.vec_exec
+               Output: (PARTIAL count(*))
+               Operators: VecScan(pax) -> VecAgg(count)
+               Boundary: stock partial aggregate states; one tuple per segment
+ Settings: optimizer = 'off'
+ Optimizer: Postgres query optimizer
+(10 rows)
+
+SELECT count(*) FROM pax_test.vec_exec;
+ count 
+-------
+   300
+(1 row)
+
+EXPLAIN (COSTS OFF) SELECT id, string_value, day FROM pax_test.vec_exec
+WHERE id % 10 = 0 ORDER BY id;
+                       QUERY PLAN                        
+---------------------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)
+   Merge Key: id
+   ->  Sort
+         Sort Key: id
+         ->  Custom Scan (Vectorized Region) on vec_exec
+               Filter: ((id % 10) = 0)
+               Operators: VecScan(pax)
+               Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(9 rows)
+
+SELECT id, small_value, flag, ratio, day, ts, tstz, string_value,
+       varchar_value, char_value, octet_length(char_value) AS char_bytes
+FROM pax_test.vec_exec WHERE id % 25 = 0 ORDER BY id;
+ id  | small_value | flag | ratio |    day     |            ts            |             tstz             | string_value | varchar_value | char_value | char_bytes 
+-----+-------------+------+-------+------------+--------------------------+------------------------------+--------------+---------------+------------+------------
+  25 |             | f    |  6.25 | 01-26-2000 | Sat Jan 01 00:00:25 2000 | Sat Jan 01 00:00:25 2000 UTC | value-25     | varchar-25    | c5         |          4
+  50 |             | t    |  12.5 | 02-20-2000 | Sat Jan 01 00:00:50 2000 | Sat Jan 01 00:00:50 2000 UTC | value-50     | varchar-50    | c0         |          4
+  75 |             |      | 18.75 | 03-16-2000 | Sat Jan 01 00:01:15 2000 | Sat Jan 01 00:01:15 2000 UTC | value-75     | varchar-75    | c5         |          4
+ 100 |             | t    |    25 | 01-01-2000 | Sat Jan 01 00:00:00 2000 | Sat Jan 01 00:00:00 2000 UTC | value-100    | varchar-100   | c0         |          4
+ 125 |             | f    | 31.25 | 01-26-2000 | Sat Jan 01 00:00:25 2000 | Sat Jan 01 00:00:25 2000 UTC | value-125    | varchar-125   | c5         |          4
+ 150 |             |      |  37.5 | 02-20-2000 | Sat Jan 01 00:00:50 2000 | Sat Jan 01 00:00:50 2000 UTC | value-150    | varchar-150   | c0         |          4
+ 175 |             | f    | 43.75 | 03-16-2000 | Sat Jan 01 00:01:15 2000 | Sat Jan 01 00:01:15 2000 UTC |              | varchar-175   | c5         |          4
+ 200 |             | t    |    50 | 01-01-2000 | Sat Jan 01 00:00:00 2000 | Sat Jan 01 00:00:00 2000 UTC | value-200    | varchar-200   | c0         |          4
+ 225 |             |      | 56.25 | 01-26-2000 | Sat Jan 01 00:00:25 2000 | Sat Jan 01 00:00:25 2000 UTC | value-225    | varchar-225   | c5         |          4
+ 250 |             | t    |  62.5 | 02-20-2000 | Sat Jan 01 00:00:50 2000 | Sat Jan 01 00:00:50 2000 UTC | value-250    | varchar-250   | c0         |          4
+ 275 |             | f    | 68.75 | 03-16-2000 | Sat Jan 01 00:01:15 2000 | Sat Jan 01 00:01:15 2000 UTC | value-275    | varchar-275   | c5         |          4
+ 300 |             |      |    75 | 01-01-2000 | Sat Jan 01 00:00:00 2000 | Sat Jan 01 00:00:00 2000 UTC | value-300    | varchar-300   | c0         |          4
+(12 rows)
+
+SELECT count(*) FROM pax_test.vec_exec WHERE string_value = 'absent';
+ count 
+-------
+     0
+(1 row)
+
+EXPLAIN (COSTS OFF) SELECT count(*) FROM pax_test.vec_exec WHERE char_value = 'x';
+                          QUERY PLAN                           
+---------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Partial Aggregate
+               ->  Custom Scan (Vectorized Region) on vec_exec
+                     Filter: (char_value = 'x'::bpchar)
+                     Operators: VecScan(pax)
+                     Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(8 rows)
+
+SELECT count(*) FROM pax_test.vec_exec WHERE char_value = 'x';
+ count 
+-------
+    30
+(1 row)
+
+SELECT min(length(char_value)), max(length(char_value)) FROM pax_test.vec_exec;
+ min | max 
+-----+-----
+   1 |   3
+(1 row)
+
+SELECT char_value, count(*) FROM pax_test.vec_exec GROUP BY char_value
+ORDER BY char_value LIMIT 2;
+ char_value | count 
+------------+-------
+ c0         |    30
+ c4         |    30
+(2 rows)
+
+SELECT count(DISTINCT char_value) FROM pax_test.vec_exec;
+ count 
+-------
+    10
+(1 row)
+
+EXPLAIN (COSTS OFF)
+SELECT count(DISTINCT flag), count(DISTINCT small_value),
+       count(DISTINCT large_value), count(DISTINCT string_value)
+FROM pax_test.vec_exec;
+                                             QUERY PLAN                                             
+----------------------------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Partial Aggregate
+               ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                     Hash Key: flag, small_value, large_value, string_value, (AggExprId)
+                     ->  Streaming HashAggregate
+                           Group Key: AggExprId, flag, small_value, large_value, string_value
+                           ->  TupleSplit
+                                 Split by Col: (flag), (small_value), (large_value), (string_value)
+                                 ->  Custom Scan (Vectorized Region) on vec_exec
+                                       Operators: VecScan(pax)
+                                       Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(13 rows)
+
+SELECT count(DISTINCT flag), count(DISTINCT small_value),
+       count(DISTINCT large_value), count(DISTINCT string_value)
+FROM pax_test.vec_exec;
+ count | count | count | count 
+-------+-------+-------+-------
+     2 |    80 |   300 |   258
+(1 row)
+
+EXPLAIN (COSTS OFF) SELECT char_value FROM pax_test.vec_exec
+ORDER BY char_value LIMIT 2;
+                             QUERY PLAN                              
+---------------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: char_value
+         ->  Limit
+               ->  Sort
+                     Sort Key: char_value
+                     ->  Custom Scan (Vectorized Region) on vec_exec
+                           Operators: VecScan(pax)
+                           Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(10 rows)
+
+SELECT char_value FROM pax_test.vec_exec ORDER BY char_value LIMIT 2;
+ char_value 
+------------
+ c0  
+ c0  
+(2 rows)
+
+EXPLAIN (COSTS OFF) SELECT id, numeric_value FROM pax_test.vec_exec WHERE id = 1;
+                QUERY PLAN                
+------------------------------------------
+ Gather Motion 1:1  (slice1; segments: 1)
+   ->  Seq Scan on vec_exec
+         Filter: (id = 1)
+ Optimizer: Postgres query optimizer
+(4 rows)
+
+SELECT id, numeric_value FROM pax_test.vec_exec WHERE id = 1;
+ id |     numeric_value      
+----+------------------------
+  1 | 0.10000000000000000000
+(1 row)
+
+SELECT count(*) FROM pax_test.vec_exec a JOIN pax_test.vec_exec b ON a.id = b.id;
+ count 
+-------
+   300
+(1 row)
+
+SET plan_cache_mode = force_generic_plan;
+PREPARE vec_param(int) AS SELECT count(*) FROM pax_test.vec_exec WHERE id < $1;
+EXPLAIN (COSTS OFF) EXECUTE vec_param(10);
+                   QUERY PLAN                   
+------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Partial Aggregate
+               ->  Seq Scan on vec_exec
+                     Filter: (id < $1)
+ Optimizer: Postgres query optimizer
+(6 rows)
+
+EXECUTE vec_param(10);
+ count 
+-------
+     9
+(1 row)
+
+SET optimizer = on;
+EXPLAIN (COSTS OFF) SELECT count(*) FROM pax_test.vec_exec;
+                       QUERY PLAN                        
+---------------------------------------------------------
+ Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Custom Scan (Vectorized Region) on vec_exec
+               Operators: VecScan(pax)
+               Boundary: Arrow->TupleTableSlot
+ Optimizer: GPORCA
+(6 rows)
+
+EXPLAIN (VERBOSE, COSTS OFF) SELECT count(*) FROM pax_test.vec_exec;
+                             QUERY PLAN                             
+--------------------------------------------------------------------
+ Aggregate
+   Output: count(*)
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Custom Scan (Vectorized Region) on pax_test.vec_exec
+               Operators: VecScan(pax)
+               Boundary: Arrow->TupleTableSlot
+ Settings: optimizer = 'on', plan_cache_mode = 'force_generic_plan'
+ Optimizer: GPORCA
+(8 rows)
+
+SELECT count(*) FROM pax_test.vec_exec;
+ count 
+-------
+   300
+(1 row)
+
+EXPLAIN (COSTS OFF) SELECT id, string_value, day FROM pax_test.vec_exec
+WHERE id % 10 = 0 ORDER BY id;
+                          QUERY PLAN                           
+---------------------------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)
+   Merge Key: id
+   ->  Result
+         ->  Sort
+               Sort Key: id
+               ->  Custom Scan (Vectorized Region) on vec_exec
+                     Filter: ((id % 10) = 0)
+                     Operators: VecScan(pax)
+                     Boundary: Arrow->TupleTableSlot
+ Optimizer: GPORCA
+(10 rows)
+
+SELECT id, string_value, day FROM pax_test.vec_exec
+WHERE id % 10 = 0 ORDER BY id;
+ id  | string_value |    day     
+-----+--------------+------------
+  10 | value-10     | 01-11-2000
+  20 | value-20     | 01-21-2000
+  30 | value-30     | 01-31-2000
+  40 | value-40     | 02-10-2000
+  50 | value-50     | 02-20-2000
+  60 | value-60     | 03-01-2000
+  70 |              | 03-11-2000
+  80 | value-80     | 03-21-2000
+  90 | value-90     | 03-31-2000
+ 100 | value-100    | 01-01-2000
+ 110 | value-110    | 01-11-2000
+ 120 | value-120    | 01-21-2000
+ 130 | value-130    | 01-31-2000
+ 140 |              | 02-10-2000
+ 150 | value-150    | 02-20-2000
+ 160 | value-160    | 03-01-2000
+ 170 | value-170    | 03-11-2000
+ 180 | value-180    | 03-21-2000
+ 190 | value-190    | 03-31-2000
+ 200 | value-200    | 01-01-2000
+ 210 |              | 01-11-2000
+ 220 | value-220    | 01-21-2000
+ 230 | value-230    | 01-31-2000
+ 240 | value-240    | 02-10-2000
+ 250 | value-250    | 02-20-2000
+ 260 | value-260    | 03-01-2000
+ 270 | value-270    | 03-11-2000
+ 280 |              | 03-21-2000
+ 290 | value-290    | 03-31-2000
+ 300 | value-300    | 01-01-2000
+(30 rows)
+
+SELECT count(*) FROM pax_test.vec_exec WHERE string_value = 'absent';
+ count 
+-------
+     0
+(1 row)
+
+EXPLAIN (COSTS OFF) SELECT count(*) FROM pax_test.vec_exec WHERE char_value = 'x';
+                       QUERY PLAN                        
+---------------------------------------------------------
+ Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Custom Scan (Vectorized Region) on vec_exec
+               Filter: (char_value = 'x'::bpchar)
+               Operators: VecScan(pax)
+               Boundary: Arrow->TupleTableSlot
+ Optimizer: GPORCA
+(7 rows)
+
+SELECT count(*) FROM pax_test.vec_exec WHERE char_value = 'x';
+ count 
+-------
+    30
+(1 row)
+
+SELECT min(length(char_value)), max(length(char_value)) FROM pax_test.vec_exec;
+ min | max 
+-----+-----
+   1 |   3
+(1 row)
+
+SELECT char_value, count(*) FROM pax_test.vec_exec GROUP BY char_value
+ORDER BY char_value LIMIT 2;
+ char_value | count 
+------------+-------
+ c0         |    30
+ c4         |    30
+(2 rows)
+
+SELECT count(DISTINCT char_value) FROM pax_test.vec_exec;
+ count 
+-------
+    10
+(1 row)
+
+EXPLAIN (COSTS OFF)
+SELECT count(DISTINCT flag), count(DISTINCT small_value),
+       count(DISTINCT large_value), count(DISTINCT string_value)
+FROM pax_test.vec_exec;
+                                             QUERY PLAN                                             
+----------------------------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Partial Aggregate
+               ->  Redistribute Motion 3:3  (slice2; segments: 3)
+                     Hash Key: flag, small_value, large_value, string_value, (AggExprId)
+                     ->  Streaming HashAggregate
+                           Group Key: AggExprId, flag, small_value, large_value, string_value
+                           ->  TupleSplit
+                                 Split by Col: (flag), (small_value), (large_value), (string_value)
+                                 ->  Custom Scan (Vectorized Region) on vec_exec
+                                       Operators: VecScan(pax)
+                                       Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(13 rows)
+
+SELECT count(DISTINCT flag), count(DISTINCT small_value),
+       count(DISTINCT large_value), count(DISTINCT string_value)
+FROM pax_test.vec_exec;
+ count | count | count | count 
+-------+-------+-------+-------
+     2 |    80 |   300 |   258
+(1 row)
+
+EXPLAIN (COSTS OFF) SELECT char_value FROM pax_test.vec_exec
+ORDER BY char_value LIMIT 2;
+                          QUERY PLAN                           
+---------------------------------------------------------------
+ Limit
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: char_value
+         ->  Sort
+               Sort Key: char_value
+               ->  Custom Scan (Vectorized Region) on vec_exec
+                     Operators: VecScan(pax)
+                     Boundary: Arrow->TupleTableSlot
+ Optimizer: GPORCA
+(9 rows)
+
+SELECT char_value FROM pax_test.vec_exec ORDER BY char_value LIMIT 2;
+ char_value 
+------------
+ c0  
+ c0  
+(2 rows)
+
+SET optimizer = off;
+DELETE FROM pax_test.vec_exec WHERE id % 10 = 0;
+DELETE FROM pax_test.vec_exec WHERE id <= 128;
+SELECT count(*) FROM pax_test.vec_exec;
+ count 
+-------
+   154
+(1 row)
+
+SELECT id, string_value FROM pax_test.vec_exec WHERE id % 25 = 0 ORDER BY id;
+ id  | string_value 
+-----+--------------
+ 175 | 
+ 225 | value-225
+ 275 | value-275
+(3 rows)
+
+ALTER TABLE pax_test.vec_exec ADD added_value text DEFAULT 'default';
+ALTER TABLE pax_test.vec_exec ADD added_date date DEFAULT '2000-01-01';
+ALTER TABLE pax_test.vec_exec ADD added_ts timestamp DEFAULT '2000-01-01 00:00:00';
+ALTER TABLE pax_test.vec_exec ADD added_tstz timestamptz DEFAULT '2000-01-01 00:00:00+00';
+ALTER TABLE pax_test.vec_exec ADD added_char char(4) DEFAULT 'xy';
+ALTER TABLE pax_test.vec_exec ADD added_infinite_date date DEFAULT 'infinity';
+ALTER TABLE pax_test.vec_exec ADD added_infinite_ts timestamp DEFAULT '-infinity';
+SELECT id, added_value, added_date, added_ts, added_tstz, added_char,
+       octet_length(added_char) AS default_char_bytes,
+       added_infinite_date, added_infinite_ts
+FROM pax_test.vec_exec WHERE id = 129;
+ id  | added_value | added_date |         added_ts         |          added_tstz          | added_char | default_char_bytes | added_infinite_date | added_infinite_ts 
+-----+-------------+------------+--------------------------+------------------------------+------------+--------------------+---------------------+-------------------
+ 129 | default     | 01-01-2000 | Sat Jan 01 00:00:00 2000 | Sat Jan 01 00:00:00 2000 UTC | xy         |                  4 | infinity            | -infinity
+(1 row)
+
+ALTER TABLE pax_test.vec_exec DROP COLUMN numeric_value;
+ALTER TABLE pax_test.vec_exec ADD numeric_value numeric DEFAULT 1.25;
+SELECT id, numeric_value FROM pax_test.vec_exec WHERE id = 129;
+ id  | numeric_value 
+-----+---------------
+ 129 |          1.25
+(1 row)
+
+INSERT INTO pax_test.vec_exec (id) VALUES (101);
+SELECT id, added_value, added_date, added_ts, added_tstz, added_char,
+       added_infinite_date, added_infinite_ts
+FROM pax_test.vec_exec WHERE id = 101;
+ id  | added_value | added_date |         added_ts         |          added_tstz          | added_char | added_infinite_date | added_infinite_ts 
+-----+-------------+------------+--------------------------+------------------------------+------------+---------------------+-------------------
+ 101 | default     | 01-01-2000 | Sat Jan 01 00:00:00 2000 | Sat Jan 01 00:00:00 2000 UTC | xy         | infinity            | -infinity
+(1 row)
+
+SELECT id, 1 / (id - id) FROM pax_test.vec_exec WHERE id = 129;
+ERROR:  division by zero  (seg0 slice1 127.0.1.1:15352 pid=832023)
+SELECT count(*) FROM pax_test.vec_exec;
+ count 
+-------
+   155
+(1 row)
+
+CREATE TABLE pax_test.vec_exec_partitioned (id int4, value text)
+USING pax PARTITION BY RANGE (id);
+CREATE TABLE pax_test.vec_exec_partitioned_1 PARTITION OF pax_test.vec_exec_partitioned
+FOR VALUES FROM (0) TO (100);
+CREATE TABLE pax_test.vec_exec_partitioned_2 PARTITION OF pax_test.vec_exec_partitioned
+FOR VALUES FROM (100) TO (200);
+INSERT INTO pax_test.vec_exec_partitioned SELECT i, 'v' || i FROM generate_series(1, 150) i;
+EXPLAIN (COSTS OFF) SELECT count(*) FROM pax_test.vec_exec_partitioned;
+                                    QUERY PLAN                                     
+-----------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Partial Aggregate
+               ->  Append
+                     ->  Custom Scan (Vectorized Region) on vec_exec_partitioned_1
+                           Operators: VecScan(pax)
+                           Boundary: Arrow->TupleTableSlot
+                     ->  Custom Scan (Vectorized Region) on vec_exec_partitioned_2
+                           Operators: VecScan(pax)
+                           Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(11 rows)
+
+SELECT count(*) FROM pax_test.vec_exec_partitioned;
+ count 
+-------
+   150
+(1 row)
+
+SET optimizer = on;
+EXPLAIN (COSTS OFF) SELECT count(*) FROM pax_test.vec_exec_partitioned;
+                        QUERY PLAN                        
+----------------------------------------------------------
+ Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Dynamic Seq Scan on vec_exec_partitioned
+               Number of partitions to scan: 2 (out of 2)
+ Optimizer: GPORCA
+(5 rows)
+
+SELECT count(*) FROM pax_test.vec_exec_partitioned;
+ count 
+-------
+   150
+(1 row)
+
+SET optimizer = off;
+SET vec_exec.mode = off;
+CREATE TEMP TABLE vec_stock AS
+SELECT id, small_value, flag, ratio, day, ts, tstz, string_value,
+       varchar_value, char_value, added_value, added_date, added_ts,
+       added_tstz, added_char, added_infinite_date, added_infinite_ts
+FROM pax_test.vec_exec;
+SET vec_exec.mode = on;
+EXPLAIN (COSTS OFF) CREATE TEMP TABLE vec_vector AS
+SELECT id, small_value, flag, ratio, day, ts, tstz, string_value,
+       varchar_value, char_value, added_value, added_date, added_ts,
+       added_tstz, added_char, added_infinite_date, added_infinite_ts
+FROM pax_test.vec_exec;
+                 QUERY PLAN                  
+---------------------------------------------
+ Custom Scan (Vectorized Region) on vec_exec
+   Operators: VecScan(pax)
+   Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(4 rows)
+
+CREATE TEMP TABLE vec_vector AS
+SELECT id, small_value, flag, ratio, day, ts, tstz, string_value,
+       varchar_value, char_value, added_value, added_date, added_ts,
+       added_tstz, added_char, added_infinite_date, added_infinite_ts
+FROM pax_test.vec_exec;
+SELECT count(*) AS stock_only FROM (
+  SELECT * FROM vec_stock EXCEPT ALL SELECT * FROM vec_vector
+) difference;
+ stock_only 
+------------
+          0
+(1 row)
+
+SELECT count(*) AS vector_only FROM (
+  SELECT * FROM vec_vector EXCEPT ALL SELECT * FROM vec_stock
+) difference;
+ vector_only 
+-------------
+           0
+(1 row)
+
+CREATE TABLE pax_test.vec_exec_empty (id int4, value text)
+USING pax DISTRIBUTED BY (id);
+SELECT count(*) FROM pax_test.vec_exec_empty;
+ count 
+-------
+     0
+(1 row)
+
+SELECT count(value) FROM pax_test.vec_exec_empty;
+ count 
+-------
+     0
+(1 row)
+
+CREATE TABLE pax_test.vec_exec_volatile_source (id int4)
+USING pax DISTRIBUTED BY (id);
+INSERT INTO pax_test.vec_exec_volatile_source SELECT i FROM generate_series(1, 10) i;
+CREATE SEQUENCE pax_test.vec_exec_volatile_seq;
+SET optimizer = off;
+SET vec_exec.mode = off;
+SELECT count(*) FROM (
+  SELECT nextval('pax_test.vec_exec_volatile_seq')
+  FROM pax_test.vec_exec_volatile_source
+) volatile_source;
+ count 
+-------
+    10
+(1 row)
+
+CREATE TEMP TABLE vec_volatile_stock_state AS
+SELECT last_value, is_called FROM pax_test.vec_exec_volatile_seq;
+SELECT is_called AS stock_evaluated FROM vec_volatile_stock_state;
+ stock_evaluated 
+-----------------
+ t
+(1 row)
+
+SET vec_exec.mode = on;
+EXPLAIN (COSTS OFF) SELECT count(*) FROM (
+  SELECT nextval('pax_test.vec_exec_volatile_seq')
+  FROM pax_test.vec_exec_volatile_source
+) volatile_source;
+                                  QUERY PLAN                                   
+-------------------------------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         ->  Partial Aggregate
+               ->  Custom Scan (Vectorized Region) on vec_exec_volatile_source
+                     Operators: VecScan(pax)
+                     Boundary: Arrow->TupleTableSlot
+ Optimizer: Postgres query optimizer
+(7 rows)
+
+SELECT count(*) FROM (
+  SELECT nextval('pax_test.vec_exec_volatile_seq')
+  FROM pax_test.vec_exec_volatile_source
+) volatile_source;
+ count 
+-------
+    10
+(1 row)
+
+SELECT current_state.is_called AND
+       current_state.last_value = stock_state.last_value AS volatile_preserved
+FROM pax_test.vec_exec_volatile_seq current_state,
+     vec_volatile_stock_state stock_state;
+ volatile_preserved 
+--------------------
+ t
+(1 row)
+
+CREATE ROLE pax_vec_rls_role NOSUPERUSER;
+GRANT USAGE ON SCHEMA pax_test TO pax_vec_rls_role;
+GRANT SELECT ON pax_test.vec_exec TO pax_vec_rls_role;
+ALTER TABLE pax_test.vec_exec ENABLE ROW LEVEL SECURITY;
+CREATE POLICY vec_exec_rls_policy ON pax_test.vec_exec FOR SELECT
+TO pax_vec_rls_role USING (id = 129);
+SET ROLE pax_vec_rls_role;
+EXPLAIN (COSTS OFF) SELECT id FROM pax_test.vec_exec;
+                QUERY PLAN                
+------------------------------------------
+ Gather Motion 1:1  (slice1; segments: 1)
+   ->  Seq Scan on vec_exec
+         Filter: (id = 129)
+ Optimizer: Postgres query optimizer
+(4 rows)
+
+EXPLAIN (COSTS OFF) SELECT id FROM (
+  SELECT id FROM pax_test.vec_exec OFFSET 0
+) nested_security;
+                QUERY PLAN                
+------------------------------------------
+ Gather Motion 1:1  (slice1; segments: 1)
+   ->  Seq Scan on vec_exec
+         Filter: (id = 129)
+ Optimizer: Postgres query optimizer
+(4 rows)
+
+SELECT id FROM (
+  SELECT id FROM pax_test.vec_exec OFFSET 0
+) nested_security ORDER BY id;
+ id  
+-----
+ 129
+(1 row)
+
+SET optimizer = on;
+EXPLAIN (COSTS OFF) SELECT id FROM (
+  SELECT id FROM pax_test.vec_exec OFFSET 0
+) nested_security;
+                QUERY PLAN                
+------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)
+   ->  Seq Scan on vec_exec
+         Filter: (id = 129)
+ Optimizer: GPORCA
+(4 rows)
+
+SELECT id FROM (
+  SELECT id FROM pax_test.vec_exec OFFSET 0
+) nested_security ORDER BY id;
+ id  
+-----
+ 129
+(1 row)
+
+RESET ROLE;
+DROP TABLE pax_test.vec_exec_volatile_source;
+DROP SEQUENCE pax_test.vec_exec_volatile_seq;
+DROP TABLE vec_volatile_stock_state;
+SET optimizer = off;
+SET vec_exec.mode = off;
+SELECT count(*) FROM pax_test.vec_exec;
+ count 
+-------
+   155
+(1 row)
+
+DROP TABLE pax_test.vec_exec;
+DROP TABLE pax_test.vec_exec_empty;
+REVOKE USAGE ON SCHEMA pax_test FROM pax_vec_rls_role;
+DROP ROLE pax_vec_rls_role;
+RESET timezone;

@@ -1,0 +1,9 @@
+{
+  "queries_meeting_2x": 8,
+  "baseline_hot_ratio": 18.03476386097834,
+  "projected_hot_ratio": 6.881838660144383,
+  "baseline_combined_ratio": 13.060017712878059,
+  "projected_combined_ratio": 6.0233387814076105,
+  "load_time_ratio": 2.328185328185328,
+  "data_size_ratio": 2.382171977355406
+}
