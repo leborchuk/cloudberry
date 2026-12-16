@@ -36,6 +36,20 @@
 #include "../src/rptforwardplan.cpp"
 #include "../src/rptbackwardplan.cpp"
 
+static bool
+rpt_resolve_key_scan(Plan *top, AttrNumber key_attno,
+					 Plan **scan_out, AttrNumber *attno_out)
+{
+	RptTransferMgr mgr;
+	RptResolvedKey resolved;
+
+	if (!rpt_resolve_key_scan(&mgr, top, key_attno, &resolved))
+		return false;
+	*scan_out = resolved.scan;
+	*attno_out = resolved.attno;
+	return true;
+}
+
 #include <cstdlib>
 #include <new>
 #include <cstdarg>
@@ -63,6 +77,7 @@ struct TestResolution
 static std::map<Plan *, TestResolution> test_resolutions;
 static const Plan *test_local_identity;
 static const Plan *test_anser_filter;
+static Node *test_volatile_node;
 
 extern "C" {
 sigjmp_buf *PG_exception_stack = NULL;
@@ -100,6 +115,7 @@ bool AnserIsRuntimeFilterScan(const Plan *plan) { return plan != NULL && plan ==
 bool RptIsLocalScan(const Plan *plan) { return plan == test_local_identity; }
 
 void ExceptionalCondition(const char *, const char *, int) { abort(); }
+bool contain_volatile_functions(Node *node) { return node != NULL && node == test_volatile_node; }
 void exec_init_plan_tree_base(plan_tree_base_prefix *, PlannedStmt *) {}
 bool plan_tree_walker(Node *node, bool (*walker)(Node *, void *), void *ctx, bool)
 {
@@ -761,7 +777,8 @@ static void rpt_key_descent_policy()
 	Fixture f;
 	Plan *resolved = NULL;
 	AttrNumber attno = 0;
-	Plan *scan = f.scan<SeqScan>(T_SeqScan, 3, f.tlist({f.var(3, 5), f.var(3, 9)}));
+	Plan *scan = f.scan<SeqScan>(T_SeqScan, 3,
+		f.tlist({f.var(3, 5), f.var(3, 9), f.var(3, 11)}));
 	Plan *other = f.scan<SeqScan>(T_SeqScan, 4, f.tlist({f.var(4, 1)}));
 	Plan *sort = (Plan *) f.plan<Sort>(T_Sort, f.tlist({f.var(OUTER_VAR, 2)}), scan);
 	Plan *mat = (Plan *) f.plan<Material>(T_Material, f.tlist({f.var(OUTER_VAR, 1)}), sort);
@@ -795,9 +812,76 @@ static void rpt_key_descent_policy()
 	/* Boundaries: a Result on top, an Agg below a Hash. */
 	CHECK(!rpt_resolve_key_scan((Plan *) f.plan<Result>(T_Result,
 		f.tlist({f.var(OUTER_VAR, 1)}), scan), 1, &resolved, &attno));
-	Plan *agg = (Plan *) f.plan<Agg>(T_Agg, f.tlist({f.var(OUTER_VAR, 1)}), scan);
+	Plan *agg = (Plan *) f.plan<Agg>(T_Agg, f.tlist({f.var(OUTER_VAR, 3)}), scan);
 	CHECK(!rpt_resolve_key_scan((Plan *) f.plan<Hash>(T_Hash,
 		f.tlist({f.var(OUTER_VAR, 1)}), agg), 1, &resolved, &attno));
+	AttrNumber group_columns[] = {3};
+	((Agg *) agg)->numCols = 1;
+	((Agg *) agg)->grpColIdx = group_columns;
+	CHECK(!rpt_resolve_key_scan((Plan *) f.plan<Hash>(T_Hash,
+		f.tlist({f.var(OUTER_VAR, 1)}), agg), 1, &resolved, &attno));
+	((Agg *) agg)->groupingSets = f.list({scan});
+	CHECK(!rpt_resolve_key_scan((Plan *) f.plan<Hash>(T_Hash,
+		f.tlist({f.var(OUTER_VAR, 1)}), agg), 1, &resolved, &attno));
+
+	ShareInputScan *producer = f.plan<ShareInputScan>(T_ShareInputScan,
+		f.tlist({f.var(20, 1)}), scan);
+	producer->scan.scanrelid = 20;
+	producer->share_id = 7;
+	ShareInputScan *consumer = f.plan<ShareInputScan>(T_ShareInputScan,
+		f.tlist({f.var(21, 1)}));
+	consumer->scan.scanrelid = 21;
+	consumer->share_id = 7;
+	RptTransferMgr shared_mgr;
+	shared_mgr.shared_producers[7] = (Plan *) producer;
+	RptResolvedKey shared;
+	CHECK(rpt_resolve_key_scan(&shared_mgr, (Plan *) consumer, 1, &shared));
+	CHECK(shared.scan == scan && shared.attno == 5 && shared.consumer == consumer);
+	producer->scan.plan.lefttree = agg;
+	((Agg *) agg)->groupingSets = NIL;
+	RptResolvedKey grouped_shared;
+	CHECK(rpt_resolve_key_scan(&shared_mgr, (Plan *) consumer, 1, &grouped_shared));
+	CHECK(grouped_shared.scan == scan && grouped_shared.attno == 11 &&
+		  grouped_shared.consumer == consumer && grouped_shared.through_aggregate);
+	producer->scan.plan.lefttree = scan;
+	Bitmapset *parameters = (Bitmapset *) calloc(1, offsetof(Bitmapset, words) + sizeof(bitmapword));
+	parameters->nwords = 1;
+	parameters->words[0] = 1;
+	consumer->scan.plan.extParam = parameters;
+	RptResolvedKey parameterized;
+	CHECK(!rpt_resolve_key_scan(&shared_mgr, (Plan *) consumer, 1, &parameterized));
+	CHECK(shared_mgr.refusals.count("shared CTE has external parameters") == 1);
+	free(parameters);
+
+	List volatile_qual = {};
+	volatile_qual.type = T_List;
+	scan->qual = &volatile_qual;
+	test_volatile_node = (Node *) &volatile_qual;
+	RptTransferMgr volatile_mgr;
+	rpt_register_shared(NULL, &volatile_mgr, (Plan *) producer);
+	CHECK(volatile_mgr.shared_producers.empty());
+	CHECK(volatile_mgr.refusals.count("volatile CTE expression") == 1);
+	scan->qual = NIL;
+	test_volatile_node = NULL;
+
+	HashJoin *volatile_join = f.plan<HashJoin>(T_HashJoin, NIL, scan, other);
+	volatile_join->join.joinqual = &volatile_qual;
+	producer->scan.plan.lefttree = &volatile_join->join.plan;
+	test_volatile_node = (Node *) &volatile_qual;
+	RptTransferMgr join_mgr;
+	rpt_register_shared(NULL, &join_mgr, (Plan *) producer);
+	CHECK(join_mgr.shared_producers.empty());
+	CHECK(join_mgr.refusals.count("volatile CTE expression") == 1);
+	producer->scan.plan.lefttree = scan;
+	test_volatile_node = NULL;
+
+	PlannedStmt shared_stmt = {};
+	shared_stmt.planTree = (Plan *) producer;
+	shared_stmt.subplans = f.list({consumer});
+	RptTransferMgr subplan_mgr;
+	RptCollectGraph(&shared_stmt, &subplan_mgr);
+	CHECK(subplan_mgr.shared_producers.empty());
+	CHECK(subplan_mgr.refusals.count("Shared Scan consumer inside a SubPlan") == 1);
 }
 
 /*
@@ -1033,6 +1117,95 @@ static RptForwardParams forward_params(double budget, double min_rows)
 	p.width = 3; p.ms_per_mib_part = 3.5;
 	p.max_exchange_ms = budget; p.min_root_rows = min_rows;
 	return p;
+}
+
+static RptTransferMgr shared_forward(bool both_consumers)
+{
+	RptTransferMgr mgr;
+	vertex(mgr, 1, 10000, false);
+	vertex(mgr, 2, 1000, false);
+	vertex(mgr, 3, 10, true);
+	vertex(mgr, 4, 10, true);
+	vertex(mgr, 5, 1000, false);
+	vertex(mgr, 6, 1000, false);
+	mgr.vertices[mgr.vertex_index_by_rtindex[2]].shared_consumers = {5, 6};
+	mgr.vertices[mgr.vertex_index_by_rtindex[2]].shared_id = 0;
+	mgr.shared_references[0] = {5, 6};
+	RptEdgeInfo first = edge(3, 5);
+	first.shared_consumers.insert(5);
+	connect(mgr, first);
+	RptEdgeInfo identity = edge(5, 2);
+	identity.shared_identity = true;
+	identity.protect_left = true;
+	identity.shared_consumers.insert(5);
+	connect(mgr, identity);
+	if (both_consumers)
+	{
+		RptEdgeInfo second = edge(4, 6);
+		second.shared_consumers.insert(6);
+		connect(mgr, second);
+	}
+	identity = edge(6, 2);
+	identity.shared_identity = true;
+	identity.protect_left = true;
+	identity.shared_consumers.insert(6);
+	connect(mgr, identity);
+	connect(mgr, edge(2, 1, false, false, 2, 1));
+	CHECK(rpt_can_flow(&mgr.neighbor_matrix.at(5).at(2), 5, 2));
+	CHECK(rpt_can_flow(&mgr.neighbor_matrix.at(3).at(5), 3, 5));
+	RptBuildClasses(&mgr);
+	RptTransferMgr forward;
+	RptBuildForwardPlan(&mgr, &forward);
+	return forward;
+}
+
+static void forward_selection_shared_union()
+{
+	RptTransferMgr forward = shared_forward(true);
+	std::vector<RptForwardComponent> components;
+	RptSelectForward(forward, forward_params(-1, 0), {}, size_one_mib, nullptr, &components);
+	auto component = std::find_if(components.begin(), components.end(),
+		[](const RptForwardComponent &c) { return c.root_rtindex == 1; });
+	CHECK(component != components.end() && component->accepted);
+	auto channel = std::find_if(component->channels.begin(), component->channels.end(),
+		[](const RptForwardChannel &ch) { return ch.shared_union; });
+	CHECK(channel != component->channels.end());
+	CHECK(channel->target_rtindex == 2 && channel->shared_consumers == std::set<int>({5, 6}));
+	CHECK(RptChannelProducers(*channel).size() == 2);
+
+	forward = shared_forward(false);
+	RptSelectForward(forward, forward_params(-1, 0), {}, size_one_mib, nullptr, &components);
+	component = std::find_if(components.begin(), components.end(),
+		[](const RptForwardComponent &c) { return c.root_rtindex == 1; });
+	CHECK(component != components.end() && !component->accepted);
+	CHECK(component->reason == "shared producer has a consumer without a forward filter");
+
+	forward = shared_forward(true);
+	forward.shared_references[0].insert(8);
+	RptSelectForward(forward, forward_params(-1, 0), {}, size_one_mib, nullptr, &components);
+	component = std::find_if(components.begin(), components.end(),
+		[](const RptForwardComponent &c) { return c.root_rtindex == 1; });
+	CHECK(component != components.end() && !component->accepted);
+	CHECK(component->reason == "shared producer has a consumer without a forward filter");
+
+	forward = shared_forward(false);
+	for (bool in_edge : {false, true})
+	{
+		auto &node = forward.graph.at(in_edge ? 2 : 3);
+		auto &edges = in_edge ? node.forward_stage.in : node.forward_stage.out;
+		auto &merged = edges.front();
+		merged.shared_consumers_by_key = {{5}};
+		merged.left_keys.push_back({3, 3});
+		merged.right_keys.push_back({2, 3});
+		merged.key_types.push_back(INT4OID);
+		merged.shared_consumers_by_key.push_back({6});
+		merged.shared_consumers.insert(6);
+	}
+	RptSelectForward(forward, forward_params(-1, 0), {}, size_one_mib, nullptr, &components);
+	component = std::find_if(components.begin(), components.end(),
+		[](const RptForwardComponent &c) { return c.root_rtindex == 1; });
+	CHECK(component != components.end() && !component->accepted);
+	CHECK(component->reason == "shared producer has a consumer without a forward filter");
 }
 
 static void forward_selection_star()
@@ -1584,6 +1757,7 @@ int main()
 	forward_selection_chain_and_selectivity();
 	forward_selection_in_process();
 	forward_selection_star();
+	forward_selection_shared_union();
 	forward_selection_gates();
 	forward_startup_counts_shared_subscribers();
 	forward_key_survival_and_selection();

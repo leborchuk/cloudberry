@@ -31,6 +31,7 @@ and fixture tables. Use your normal libpq connection settings.
 | [diagnose_rpt.py](diagnose_rpt.py) | Run a regression workload with step markers and a watchdog |
 | [diagnose_forward.py](diagnose_forward.py) | Compatibility entry point for the diagnostic runner |
 | [compare_tpcds_results.py](compare_tpcds_results.py) | Compare exact results with filters off, Anser on, and RPT on |
+| [benchmark_tpcds.py](benchmark_tpcds.py) | Compare exact results and interleaved execution timings for all three modes |
 | [survey.py](survey.py) | Survey RPT and Anser decisions on benchmark queries |
 | [tpcds_rf_metrics.sql](tpcds_rf_metrics.sql) | Install a JSON EXPLAIN runtime-filter metrics helper for TPC-DS |
 
@@ -135,6 +136,34 @@ substitute your database). To use PAX, install the PAX table access
 method first and pass `'pax'` to `tpcds.gen_schema()`. For a multi-host
 cluster, see the extension's setup instructions for segment-side data
 generation and `gpfdist`.
+
+## Run the TPC-DS comparison
+
+After preparing `tpcds.query` as above, run the complete comparison with:
+
+```sh
+python3 gpcontrib/robust_predicate_transfer/scripts/benchmark_tpcds.py \
+  --database rpt_tpcds --output /tmp/rpt-tpcds-sf1 \
+  --optimizer both --samples 3
+```
+
+Use `--host`, `--port`, `--user`, or `--psql` for a different connection.
+Select queries with `--queries 18 33 59 95`, or one planner with
+`--optimizer off` (PostgreSQL) or `--optimizer on` (GPORCA). The script uses
+`psql` directly and needs no Python database driver.
+
+Each arm runs once to capture and compare exact result multisets. Measured runs
+use `EXPLAIN ANALYZE TIMING OFF` and rotate filters off, Anser, and RPT to reduce
+ordering bias. `--samples` controls the number of measured runs per arm.
+Statement timeout, memory, and Anser timeout have command-line options; see
+`--help`.
+
+The output directory contains `summary.json`, `raw-samples.jsonl`,
+`raw-samples.csv`, `settings.json`, first-sample plans, and exact-result hashes.
+The summary reports planning, execution and client times, geometric-mean
+ratios, per-query changes, failures, and result mismatches. Client time includes
+`psql` process startup. Any query error or result mismatch produces a nonzero
+exit status.
 
 ## Survey benchmark plans
 

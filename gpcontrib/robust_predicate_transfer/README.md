@@ -525,6 +525,32 @@ above predate that fix, the total-cost model, ordinary Anser fallback,
 and the Anser Append/MergeAppend traversal fix. The effect of those
 changes needs a fresh comparison with the updated Anser baseline.
 
+### Forward filters into a shared CTE
+
+With GPORCA, a multi-reference CTE can appear as a `Sequence` containing a
+Shared Scan producer followed by independent Shared Scan consumers. RPT can
+resolve a consumer's output through the producer subtree and through an `Agg`
+when the resolved column is a plain grouping-column `Var`. Grouping sets,
+expression keys, and aggregate outputs are not transfer keys.
+
+Each consumer occurrence has a separate key-equivalence class. When several
+occurrences filter one producer input, RPT builds **one** Bloom channel with one
+producer site per occurrence and one consumer on the shared producer input.
+Merging the producer parts implements the required union of the consumer key
+sets. It never stacks those filters on the producer, which would intersect them.
+Every occurrence must contribute; if one has no usable forward filter, RPT
+refuses the component. A following channel may switch to another column of the
+same producer scan, such as week key to date key, before filtering the largest
+scan. Diagnostics print `shared union`, each `forward union producer`, and the
+producer's `union_inputs` occurrences.
+
+Recursive, writable, volatile, and parameterized CTEs are refused explicitly.
+The current implementation also refuses a single-reference Shared Scan, plans
+with multiple shared CTE producers, and joins between two Shared Scan consumer
+occurrences. PostgreSQL-planner SubPlan sharing remains outside this shape. An
+inlined CTE does not receive a redundant filter for quals already pushed into
+its reference.
+
 ## Planning workflow and call stack
 
 RPT transforms a finished distributed `PlannedStmt` on the coordinator.
@@ -677,3 +703,25 @@ These identities have distinct meanings:
 when dumping, rather than stored in each vertex. The executor receives the
 modified `PlannedStmt` and its CustomScan parameters; it does not receive
 these C++ analysis containers.
+
+## Upstream synchronization status
+
+The synchronization baseline is Cloudberry `main` commit `92dcf79bb78`, RPT
+commit `ef5c03e13d9`, and planning commit `21827ad0e8c`. The reviewed upstream
+range is the ten RPT+ commits below from
+[embryo-labs/dynamic-predicate-transfer](https://github.com/embryo-labs/dynamic-predicate-transfer).
+The referenced `rpt_upstream` and `rpt_cte` regressions run under both
+optimizers and compare RPT off versus on with `EXCEPT ALL` in both directions.
+
+| Upstream commit | Verdict | Proof or reason |
+| --- | --- | --- |
+| `afecee77fb0e` | Already present with proof | `rpt_upstream`: a co-located hash join with an empty outer input on some segments cancels the unstarted producer without waiting. |
+| `0f130896c468` | Not applicable with proof | Early termination against an empty Bloom filter is unsafe for an all-NULL build under `IS NOT DISTINCT FROM`. NULL-only equality and null-safe joins are covered by `rpt_upstream`; no early-termination rule was added. |
+| `87664fc0032d` | Already present with proof | `rpt_upstream`: GPORCA null-safe hash joins and an ordinary equality across one preserve exact NULL-heavy results. |
+| `bfba94357bf0` | Not applicable with proof | The Cloudberry resolver already shares `AnserEqualityKeys`; no separate DuckDB refactor is needed. |
+| `e78bf738541a` | Already present with proof | `rpt_upstream`: two-table and multi-table Cartesian inputs instrument Bloom builds at base-scan cardinality, before row multiplication. |
+| `e852aae8fcad` | Deferred | Grouping-key deduplication has no measured motivating query and is limited upstream to grouping without aggregate expressions. |
+| `71d8859f0a4a` | Ported | `rpt_cte`: disjoint consumers of a grouped GPORCA Shared Scan producer publish one union channel, with a following key switch into the sales scan. |
+| `bac16f561b20` | Already present with proof; fan-out deferred | Key tracing through `<`, `>`, and `<>` inner joins is covered by `rpt_upstream`. `UNION ALL` fan-out has no motivating measurement. |
+| `130c1d818114` | Not applicable with proof | `rpt_upstream`: `Result(one-time false)` and a statically pruned partitioned input create no phantom producer and complete under a short statement timeout. |
+| `a737787c795d` | Not applicable (rejected by decision) | Outer-join preaggregation requires a separate `Query`-tree rewrite and has no motivating measurement. No such rewrite is included. |

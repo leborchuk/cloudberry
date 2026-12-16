@@ -50,6 +50,7 @@ extern "C"
 #include "utils/syscache.h"
 #include "nodes/parsenodes.h"
 #include "nodes/pg_list.h"
+#include "optimizer/optimizer.h"
 #include "parser/parsetree.h"
 #include "utils/fmgroids.h"
 #include "utils/lsyscache.h"
@@ -61,12 +62,20 @@ extern "C"
 }
 
 
+struct RptResolvedKey
+{
+	Plan *scan = NULL;
+	AttrNumber attno = 0;
+	ShareInputScan *consumer = NULL;
+	bool through_aggregate = false;
+};
+
 static bool rpt_is_vertex_scan(const Plan *plan);
 static bool rpt_scan_is_filtered(const Plan *plan);
 static RptVertexInfo *rpt_vertex_for_scan(PlannedStmt *stmt,
-										  RptTransferMgr *mgr, Plan *scan);
-static bool rpt_resolve_key_scan(Plan *top, AttrNumber key_attno,
-								 Plan **scan_out, AttrNumber *attno_out);
+										  RptTransferMgr *mgr, Plan *scan, int occurrence_rtindex = 0);
+static bool rpt_resolve_key_scan(RptTransferMgr *mgr, Plan *top, AttrNumber key_attno,
+								 RptResolvedKey *resolved);
 static void rpt_add_edge(PlannedStmt *stmt, RptTransferMgr *mgr,
 						 JoinType jointype,
 						 Plan *outer_plan, AttrNumber outer_attno,
@@ -122,9 +131,11 @@ rpt_scan_is_filtered(const Plan *plan)
  * recorded.
  */
 static RptVertexInfo *
-rpt_vertex_for_scan(PlannedStmt *stmt, RptTransferMgr *mgr, Plan *scan)
+rpt_vertex_for_scan(PlannedStmt *stmt, RptTransferMgr *mgr, Plan *scan,
+					int occurrence_rtindex)
 {
-	int			rtindex = ((Scan *) scan)->scanrelid;
+	int			base_rtindex = ((Scan *) scan)->scanrelid;
+	int			rtindex = occurrence_rtindex > 0 ? occurrence_rtindex : base_rtindex;
 	std::map<int, int>::iterator it;
 	RptVertexInfo v;
 
@@ -135,13 +146,14 @@ rpt_vertex_for_scan(PlannedStmt *stmt, RptTransferMgr *mgr, Plan *scan)
 	v.rtindex = rtindex;
 	v.scan = scan;
 	v.cardinality = (int64) scan->plan_rows;
-	v.filtered = rpt_scan_is_filtered(scan);
+	v.filtered = occurrence_rtindex == 0 && rpt_scan_is_filtered(scan);
 	v.intermediate = false;
 	v.unfiltered = false;
+	v.shared_occurrence = occurrence_rtindex > 0;
 
-	if (rtindex >= 1 && rtindex <= list_length(stmt->rtable))
+	if (base_rtindex >= 1 && base_rtindex <= list_length(stmt->rtable))
 	{
-		RangeTblEntry *rte = rt_fetch(rtindex, stmt->rtable);
+		RangeTblEntry *rte = rt_fetch(base_rtindex, stmt->rtable);
 
 		if (rte->rtekind == RTE_RELATION)
 		{
@@ -176,22 +188,161 @@ static bool
 rpt_key_passthrough(const Plan *plan)
 {
 	return AnserKeyPassthroughNode(plan) || IsA(plan, MergeJoin) ||
-		IsA(plan, NestLoop) || IsA(plan, Sort) || IsA(plan, Material);
+		IsA(plan, NestLoop) || IsA(plan, Sort) || IsA(plan, Material) ||
+		IsA(plan, Agg);
 }
 
 static bool
-rpt_resolve_key_scan(Plan *top, AttrNumber key_attno,
-					 Plan **scan_out, AttrNumber *attno_out)
+rpt_agg_key_passthrough(const Agg *agg, const Var *var)
 {
-	const AnserKeyScanPolicy policy = {rpt_is_vertex_scan,
-		rpt_key_passthrough, rpt_identity_filter, NULL};
-	AnserKeyScanResult result;
-
-	if (!AnserFindKeyScan(top, key_attno, &policy, NULL, &result))
+	if (agg->groupingSets != NIL || agg->numCols <= 0 || agg->grpColIdx == NULL ||
+		var == NULL || var->varno != OUTER_VAR || var->varattno <= 0)
 		return false;
-	*scan_out = result.scan;
-	*attno_out = result.table_attno;
-	return true;
+	for (int i = 0; i < agg->numCols; ++i)
+		if (agg->grpColIdx[i] == var->varattno)
+			return true;
+	return false;
+}
+
+static bool
+rpt_resolve_key_scan(RptTransferMgr *mgr, Plan *top, AttrNumber key_attno,
+					 RptResolvedKey *resolved)
+{
+	Plan *node = top;
+	AttrNumber position = key_attno;
+
+	while (node != NULL)
+	{
+		bool terminus = rpt_is_vertex_scan(node);
+		Var *var;
+
+		if (IsA(node, ShareInputScan))
+		{
+			ShareInputScan *consumer = (ShareInputScan *) node;
+			ShareInputScan *producer;
+
+			if (consumer->scan.plan.lefttree != NULL)
+			{
+				auto found = mgr->shared_producers.find(consumer->share_id);
+				if (found == mgr->shared_producers.end() || found->second != node)
+					return false;
+				node = consumer->scan.plan.lefttree;
+				continue;
+			}
+			if (resolved->consumer != NULL)
+			{
+				mgr->refusals.insert("nested Shared Scan key mappings are ambiguous");
+				return false;
+			}
+			if (!bms_is_empty(node->extParam))
+			{
+				mgr->refusals.insert("shared CTE has external parameters");
+				return false;
+			}
+			if (AnserPlanOutputVar(node, position) == NULL)
+				return false;
+			auto found = mgr->shared_producers.find(consumer->share_id);
+			if (found == mgr->shared_producers.end())
+				return false;
+			producer = (ShareInputScan *) found->second;
+			if (producer->scan.plan.lefttree == NULL ||
+				position > list_length(producer->scan.plan.targetlist) ||
+				position > list_length(producer->scan.plan.lefttree->targetlist))
+				return false;
+			resolved->consumer = consumer;
+			node = producer->scan.plan.lefttree;
+			continue;
+		}
+		if (!terminus && !rpt_key_passthrough(node) && !rpt_identity_filter(node))
+			return false;
+		var = terminus ? AnserScanOutputVar((Scan *) node, position) :
+			AnserPlanOutputVar(node, position);
+		if (var == NULL)
+			return false;
+		if (IsA(node, Agg))
+		{
+			if (resolved->consumer == NULL ||
+				!rpt_agg_key_passthrough((Agg *) node, var))
+				return false;
+			resolved->through_aggregate = true;
+		}
+		if (terminus)
+		{
+			resolved->scan = node;
+			resolved->attno = var->varattno;
+			return true;
+		}
+		if (var->varno == OUTER_VAR)
+			node = outerPlan(node);
+		else if (var->varno == INNER_VAR &&
+				 (IsA(node, HashJoin) || IsA(node, MergeJoin) || IsA(node, NestLoop)))
+			node = innerPlan(node);
+		else if (var->varno == INDEX_VAR && rpt_identity_filter(node))
+		{
+			List *children = ((CustomScan *) node)->custom_plans;
+			if (list_length(children) != 1)
+				return false;
+			node = (Plan *) linitial(children);
+		}
+		else
+			return false;
+		position = var->varattno;
+	}
+	return false;
+}
+
+static int
+rpt_endpoint_vertex(PlannedStmt *stmt, RptTransferMgr *mgr,
+					const RptResolvedKey &resolved, Oid key_type)
+{
+	int base_rtindex = ((Scan *) resolved.scan)->scanrelid;
+	int rtindex = resolved.consumer ? resolved.consumer->scan.scanrelid : base_rtindex;
+
+	rpt_vertex_for_scan(stmt, mgr, resolved.scan, 0);
+	rpt_vertex_for_scan(stmt, mgr, resolved.scan, resolved.consumer ? rtindex : 0);
+	if (resolved.consumer)
+	{
+		RptKey alias_key = {rtindex, resolved.attno};
+		RptKey base_key = {base_rtindex, resolved.attno};
+		RptEdgeInfo identity;
+		int left = std::min(rtindex, base_rtindex);
+		int right = std::max(rtindex, base_rtindex);
+		RptEdgeInfo &edge = mgr->neighbor_matrix[left][right];
+
+		mgr->vertices[mgr->vertex_index_by_rtindex[base_rtindex]].shared_consumers.insert(rtindex);
+		mgr->vertices[mgr->vertex_index_by_rtindex[base_rtindex]].shared_id = resolved.consumer->share_id;
+		identity.left_rtindex = left;
+		identity.right_rtindex = right;
+		identity.key_type = key_type;
+		identity.protect_left = left == rtindex;
+		identity.protect_right = right == rtindex;
+		identity.shared_identity = true;
+		identity.shared_consumers.insert(rtindex);
+		identity.shared_consumers_by_key.push_back(identity.shared_consumers);
+		identity.clauses.push_back(left == rtindex ?
+			std::make_pair(alias_key, base_key) : std::make_pair(base_key, alias_key));
+		if (edge.clauses.empty())
+			edge = identity;
+		else
+		{
+			edge.shared_identity = true;
+			edge.shared_consumers.insert(rtindex);
+			edge.shared_consumers_by_key.resize(edge.clauses.size());
+			auto existing = std::find(edge.clauses.begin(), edge.clauses.end(),
+				identity.clauses.front());
+			if (existing == edge.clauses.end())
+			{
+				edge.clauses.push_back(identity.clauses.front());
+				edge.shared_consumers_by_key.push_back(identity.shared_consumers);
+			}
+			else
+				edge.shared_consumers_by_key[std::distance(edge.clauses.begin(), existing)].insert(rtindex);
+		}
+		mgr->neighbor_matrix[right][left] = edge;
+		mgr->vertices[mgr->vertex_index_by_rtindex[rtindex]].join_keys.insert(alias_key);
+		mgr->vertices[mgr->vertex_index_by_rtindex[base_rtindex]].join_keys.insert(base_key);
+	}
+	return rtindex;
 }
 
 /*
@@ -220,10 +371,8 @@ rpt_add_edge(PlannedStmt *stmt, RptTransferMgr *mgr, JoinType jointype,
 			 Plan *outer_plan, AttrNumber outer_attno,
 			 Plan *inner_plan, AttrNumber inner_attno, Oid key_type)
 {
-	Plan	   *outer_scan;
-	Plan	   *inner_scan;
-	AttrNumber	outer_key;
-	AttrNumber	inner_key;
+	RptResolvedKey outer_resolved;
+	RptResolvedKey inner_resolved;
 	int			outer_rtindex;
 	int			inner_rtindex;
 	RptVertexInfo *outer_v;
@@ -240,22 +389,29 @@ rpt_add_edge(PlannedStmt *stmt, RptTransferMgr *mgr, JoinType jointype,
 		!AnserJoinSideReducible(jointype, true))
 		return;
 
-	if (!rpt_resolve_key_scan(outer_plan, outer_attno,
-							  &outer_scan, &outer_key))
+	if (!rpt_resolve_key_scan(mgr, outer_plan, outer_attno,
+							  &outer_resolved))
 		return;
-	if (!rpt_resolve_key_scan(inner_plan, inner_attno,
-							  &inner_scan, &inner_key))
+	if (!rpt_resolve_key_scan(mgr, inner_plan, inner_attno,
+							  &inner_resolved))
 		return;
 
-	outer_rtindex = ((Scan *) outer_scan)->scanrelid;
-	inner_rtindex = ((Scan *) inner_scan)->scanrelid;
+	if (outer_resolved.consumer && inner_resolved.consumer)
+	{
+		mgr->refusals.insert("join between Shared Scan consumer occurrences");
+		return;
+	}
+	outer_rtindex = rpt_endpoint_vertex(stmt, mgr, outer_resolved, key_type);
+	inner_rtindex = rpt_endpoint_vertex(stmt, mgr, inner_resolved, key_type);
 
 	/*
 	 * Create both vertices before taking pointers into mgr.vertices: creating
 	 * the second can reallocate the vector the first pointer refers into.
 	 */
-	rpt_vertex_for_scan(stmt, mgr, outer_scan);
-	rpt_vertex_for_scan(stmt, mgr, inner_scan);
+	rpt_vertex_for_scan(stmt, mgr, outer_resolved.scan,
+						outer_resolved.consumer ? outer_rtindex : 0);
+	rpt_vertex_for_scan(stmt, mgr, inner_resolved.scan,
+						inner_resolved.consumer ? inner_rtindex : 0);
 	outer_v = &mgr->vertices[mgr->vertex_index_by_rtindex[outer_rtindex]];
 	inner_v = &mgr->vertices[mgr->vertex_index_by_rtindex[inner_rtindex]];
 
@@ -269,19 +425,19 @@ rpt_add_edge(PlannedStmt *stmt, RptTransferMgr *mgr, JoinType jointype,
 	{
 		left_rtindex = outer_rtindex;
 		left_key.rtindex = outer_rtindex;
-		left_key.attno = outer_key;
+		left_key.attno = outer_resolved.attno;
 		right_rtindex = inner_rtindex;
 		right_key.rtindex = inner_rtindex;
-		right_key.attno = inner_key;
+		right_key.attno = inner_resolved.attno;
 	}
 	else
 	{
 		left_rtindex = inner_rtindex;
 		left_key.rtindex = inner_rtindex;
-		left_key.attno = inner_key;
+		left_key.attno = inner_resolved.attno;
 		right_rtindex = outer_rtindex;
 		right_key.rtindex = outer_rtindex;
-		right_key.attno = outer_key;
+		right_key.attno = outer_resolved.attno;
 	}
 
 	edge = &mgr->neighbor_matrix[left_rtindex][right_rtindex];
@@ -294,6 +450,21 @@ rpt_add_edge(PlannedStmt *stmt, RptTransferMgr *mgr, JoinType jointype,
 		edge->protect_right = false;
 	}
 	edge->clauses.push_back(std::make_pair(left_key, right_key));
+	edge->aggregate_key = edge->aggregate_key || outer_resolved.through_aggregate ||
+		inner_resolved.through_aggregate;
+	if (outer_resolved.consumer)
+		edge->shared_consumers.insert(outer_rtindex);
+	if (inner_resolved.consumer)
+		edge->shared_consumers.insert(inner_rtindex);
+	{
+		std::set<int> coverage;
+		if (outer_resolved.consumer)
+			coverage.insert(outer_rtindex);
+		if (inner_resolved.consumer)
+			coverage.insert(inner_rtindex);
+		edge->shared_consumers_by_key.resize(edge->clauses.size() - 1);
+		edge->shared_consumers_by_key.push_back(coverage);
+	}
 	if (protected_rtindex == left_rtindex)
 		edge->protect_left = true;
 	else if (protected_rtindex == right_rtindex)
@@ -382,6 +553,107 @@ rpt_walk(PlannedStmt *stmt, RptTransferMgr *mgr, Plan *plan)
 	}, &context);
 }
 
+static bool
+rpt_shared_subtree_volatile(Plan *plan)
+{
+	struct WalkContext { bool found_volatile; } context = {false};
+	auto volatile_expr = [](Node *node) {
+		return RptPgCall([&]() { return contain_volatile_functions(node); });
+	};
+
+	if (plan == NULL)
+		return false;
+	if (volatile_expr((Node *) plan->targetlist) || volatile_expr((Node *) plan->qual))
+		return true;
+	switch (nodeTag(plan))
+	{
+		case T_HashJoin:
+			if (volatile_expr((Node *) ((HashJoin *) plan)->join.joinqual) ||
+				volatile_expr((Node *) ((HashJoin *) plan)->hashclauses) ||
+				volatile_expr((Node *) ((HashJoin *) plan)->hashqualclauses))
+				return true;
+			break;
+		case T_MergeJoin:
+			if (volatile_expr((Node *) ((MergeJoin *) plan)->join.joinqual) ||
+				volatile_expr((Node *) ((MergeJoin *) plan)->mergeclauses))
+				return true;
+			break;
+		case T_NestLoop:
+			if (volatile_expr((Node *) ((NestLoop *) plan)->join.joinqual))
+				return true;
+			break;
+		case T_Motion:
+			if (volatile_expr((Node *) ((Motion *) plan)->hashExprs))
+				return true;
+			break;
+		case T_Result:
+			if (volatile_expr((Node *) ((Result *) plan)->resconstantqual))
+				return true;
+			break;
+		case T_IndexScan:
+			if (volatile_expr((Node *) ((IndexScan *) plan)->indexqual) ||
+				volatile_expr((Node *) ((IndexScan *) plan)->indexqualorig))
+				return true;
+			break;
+		case T_IndexOnlyScan:
+			if (volatile_expr((Node *) ((IndexOnlyScan *) plan)->indexqual))
+				return true;
+			break;
+		case T_BitmapIndexScan:
+			if (volatile_expr((Node *) ((BitmapIndexScan *) plan)->indexqual))
+				return true;
+			break;
+		case T_BitmapHeapScan:
+			if (volatile_expr((Node *) ((BitmapHeapScan *) plan)->bitmapqualorig))
+				return true;
+			break;
+		default:
+			break;
+	}
+	AnserForEachChildPlan(plan, [](Plan *child, void *arg) {
+		WalkContext *context = (WalkContext *) arg;
+		if (rpt_shared_subtree_volatile(child))
+			context->found_volatile = true;
+	}, &context);
+	return context.found_volatile;
+}
+
+static void
+rpt_register_shared(PlannedStmt *stmt, RptTransferMgr *mgr, Plan *plan,
+					std::set<int> *subplan_occurrences = NULL)
+{
+	struct WalkContext { PlannedStmt *stmt; RptTransferMgr *mgr;
+		std::set<int> *subplan_occurrences; } context = {stmt, mgr, subplan_occurrences};
+
+	if (plan == NULL)
+		return;
+	if (IsA(plan, RecursiveUnion))
+		mgr->refusals.insert("recursive CTE");
+	if (IsA(plan, ModifyTable))
+		mgr->refusals.insert("writable CTE");
+	if (IsA(plan, ShareInputScan))
+	{
+		ShareInputScan *share = (ShareInputScan *) plan;
+		if (subplan_occurrences)
+			subplan_occurrences->insert(share->share_id);
+		if (plan->lefttree == NULL)
+			mgr->shared_references[share->share_id].insert(share->scan.scanrelid);
+		else
+		{
+			mgr->shared_references[share->share_id];
+			if (rpt_shared_subtree_volatile(plan))
+				mgr->refusals.insert("volatile CTE expression");
+			else if (subplan_occurrences == NULL)
+				mgr->shared_producers[share->share_id] = plan;
+		}
+	}
+	AnserForEachChildPlan(plan, [](Plan *child, void *arg) {
+		WalkContext *context = (WalkContext *) arg;
+		rpt_register_shared(context->stmt, context->mgr, child,
+			context->subplan_occurrences);
+	}, &context);
+}
+
 /*
  * Extract the join graph of a finished statement: walk the main plan tree
  * and every subplan, create a vertex for each base scan a resolved equijoin
@@ -397,7 +669,30 @@ RptCollectGraph(PlannedStmt *stmt, RptTransferMgr *mgr)
 
 	if (stmt == NULL || stmt->planTree == NULL)
 		return;
+	if (stmt->hasModifyingCTE)
+	{
+		mgr->refusals.insert("writable CTE");
+		return;
+	}
 
+	std::set<int> subplan_occurrences;
+	rpt_register_shared(stmt, mgr, stmt->planTree);
+	foreach(lc, stmt->subplans)
+		rpt_register_shared(stmt, mgr, (Plan *) lfirst(lc), &subplan_occurrences);
+	for (int share_id : subplan_occurrences)
+		if (mgr->shared_producers.erase(share_id) > 0)
+			mgr->refusals.insert("Shared Scan consumer inside a SubPlan");
+	for (const auto &reference : mgr->shared_references)
+		if (reference.second.size() < 2)
+		{
+			mgr->shared_producers.erase(reference.first);
+			mgr->refusals.insert("single-reference Shared Scan CTE");
+		}
+	if (mgr->shared_producers.size() > 1)
+	{
+		mgr->shared_producers.clear();
+		mgr->refusals.insert("multiple shared CTE producers in one plan");
+	}
 	rpt_walk(stmt, mgr, stmt->planTree);
 	foreach(lc, stmt->subplans)
 		rpt_walk(stmt, mgr, (Plan *) lfirst(lc));

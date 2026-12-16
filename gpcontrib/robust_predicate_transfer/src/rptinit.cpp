@@ -123,7 +123,15 @@ rpt_analyze(PlannedStmt *stmt, StringInfo out)
 
 		RptCollectGraph(stmt, &mgr);
 		if (mgr.vertices.empty())
-			RptPgCall([&]() { appendStringInfoString(out, "no transfer regions\n"); });
+		{
+			if (mgr.refusals.empty())
+				RptPgCall([&]() { appendStringInfoString(out, "no transfer regions\n"); });
+			else
+				for (const auto &reason : mgr.refusals)
+					RptPgCall([&]() {
+						appendStringInfo(out, "refusal: %s\n", reason.c_str());
+					});
+		}
 		else
 		{
 			RptBuildClasses(&mgr);

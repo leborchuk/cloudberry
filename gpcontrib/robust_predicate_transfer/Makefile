@@ -44,7 +44,7 @@ PGFILEDESC = "robust_predicate_transfer - RPT+ transfer plans over Anser"
 EXTENSION = robust_predicate_transfer
 DATA = robust_predicate_transfer--1.0.sql
 
-REGRESS = rpt_regions rpt_graph rpt_backward_eligibility rpt_key_types rpt_forward rpt_forward_faults rpt_backward rpt_backward_faults
+REGRESS = rpt_regions rpt_graph rpt_backward_eligibility rpt_key_types rpt_forward rpt_forward_faults rpt_backward rpt_backward_faults rpt_upstream rpt_cte
 
 # Anser is a sibling module, not a linked library: it is preloaded and dfmgr.c
 # loads modules RTLD_GLOBAL, so the AnserXxx entry points resolve at load time.
@@ -111,7 +111,7 @@ preload-rpt:
 # cluster, and runs the tests.
 .PHONY: installcheck-with-install
 installcheck-with-install:
-	$(MAKE) unitcheck surveycheck diagnosticcheck
+	$(MAKE) unitcheck surveycheck diagnosticcheck benchmarkcheck
 	$(MAKE) -C ../anser install
 	$(MAKE) install
 	$(MAKE) installcheck
@@ -165,6 +165,10 @@ EXTRA_CLEAN += test/forward_walk_test test/forward_walk_backend.o
 .PHONY: diagnosticcheck
 diagnosticcheck:
 	PYTHONDONTWRITEBYTECODE=1 $(SURVEY_PYTHON) $(srcdir)/test/diagnose_rpt_test.py
+
+.PHONY: benchmarkcheck
+benchmarkcheck:
+	PYTHONDONTWRITEBYTECODE=1 $(SURVEY_PYTHON) $(srcdir)/test/benchmark_tpcds_test.py
 
 # Run the real local reducer producer/consumer over storage-shaped Datums.
 test/local_hash_test: $(srcdir)/test/local_hash_test.c $(srcdir)/src/rptlocal.c $(srcdir)/../anser/include/anserbloom.h $(ANSER_SHARED_HEADERS)

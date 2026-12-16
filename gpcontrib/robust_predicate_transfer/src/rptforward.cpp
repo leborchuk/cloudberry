@@ -607,14 +607,13 @@ RptInjectForward(const RptTransferMgr &forward,
 			{
 				if (ch.main_only)
 					continue;
-				AttrNumber	a = 0;
-
-				if (ch.target_rtindex == rtindex)
-					a = ch.target_key.attno;
-				else if (ch.source_rtindex == rtindex)
-					a = ch.source_key.attno;
-				if (a != 0 && std::find(attnos.begin(), attnos.end(), a) == attnos.end())
-					attnos.push_back(a);
+				if (ch.target_rtindex == rtindex &&
+					std::find(attnos.begin(), attnos.end(), ch.target_key.attno) == attnos.end())
+					attnos.push_back(ch.target_key.attno);
+				for (const auto &producer : RptChannelProducers(ch))
+					if (producer.rtindex == rtindex &&
+						std::find(attnos.begin(), attnos.end(), producer.key.attno) == attnos.end())
+						attnos.push_back(producer.key.attno);
 			}
 
 			bool		dropped = false;	/* reported with the dump */
@@ -643,20 +642,25 @@ RptInjectForward(const RptTransferMgr &forward,
 			}
 			for (const RptForwardChannel &ch : comp.channels)
 			{
-				if (ch.main_only || ch.source_rtindex != rtindex)
+				if (ch.main_only)
 					continue;
-				AttrNumber	pos = (AttrNumber) (std::find(attnos.begin(), attnos.end(),
-														   ch.source_key.attno) - attnos.begin()) + 1;
+				for (const auto &producer : RptChannelProducers(ch))
+				{
+					if (producer.rtindex != rtindex)
+						continue;
+					AttrNumber pos = (AttrNumber) (std::find(attnos.begin(), attnos.end(),
+						producer.key.attno) - attnos.begin()) + 1;
 
-				node = RptPgCall([&]() {
-					if (!ch.in_process)
-						return rpt_wrap_producer(node, pos, ch, params.width, &state.next_plan_node_id);
-					CustomScan *cs = RptBuildLocalProducerScan(node, pos, ch.condition_id,
-															   ch.total_elems);
+					node = RptPgCall([&]() {
+						if (!ch.in_process)
+							return rpt_wrap_producer(node, pos, ch, params.width, &state.next_plan_node_id);
+						CustomScan *cs = RptBuildLocalProducerScan(node, pos, ch.condition_id,
+																	   ch.total_elems);
 
-					cs->scan.plan.plan_node_id = state.next_plan_node_id++;
-					return (Plan *) cs;
-				});
+						cs->scan.plan.plan_node_id = state.next_plan_node_id++;
+						return (Plan *) cs;
+					});
+				}
 			}
 			children = RptPgCall([&]() { return lappend(children, node); });
 		}
@@ -708,6 +712,8 @@ RptInject(PlannedStmt *stmt, bool materialize, std::string *trace)
 	if (analysis.vertices.empty())
 	{
 		rpt_trace_skip(trace, "forward: no transfer regions\n");
+		for (const auto &reason : analysis.refusals)
+			rpt_trace_skip(trace, ("forward: " + reason + "\n").c_str());
 		if (materialize && rpt_forward && rpt_backward &&
 			RptPgCall([&]() { return AnserApplyRuntimeFilterFallback(work); }))
 			return work;

@@ -109,6 +109,27 @@ rpt_transfer_keep(const RptTransferMgr &forward, const RptForwardChannel &ch,
 	return from_keep;
 }
 
+static double
+rpt_channel_inserted(const RptTransferMgr &forward,
+					 const std::map<int, RptForwardVertexEst> &est,
+					 const RptForwardChannel &channel)
+{
+	double inserted = 0;
+	for (const auto &producer : RptChannelProducers(channel))
+	{
+		const auto &source = forward.vertices[forward.vertex_index_by_rtindex.at(producer.rtindex)];
+		double rows = rpt_estimated_scan_rows(forward, est, producer.rtindex);
+		auto estimate = est.find(producer.rtindex);
+		double own = estimate != est.end() ? estimate->second.selectivity : 1.0;
+		double site_rows = rows * own;
+
+		if (!channel.in_process && !source.replicated)
+			site_rows *= std::max(1, source.numsegments);
+		inserted += site_rows;
+	}
+	return inserted;
+}
+
 /* First-pass millisecond estimates per segment. The exchange estimate
  * already sums serial hops. The avoided work is downstream of the scan:
  * Bloom probing does not imply that the scan can skip I/O. */
@@ -192,7 +213,8 @@ rpt_prune_disconnected(RptForwardComponent &comp)
 	std::set<int> reachable = {comp.root_rtindex};
 	for (auto it = comp.channels.rbegin(); it != comp.channels.rend(); ++it)
 		if (reachable.count(it->target_rtindex))
-			reachable.insert(it->source_rtindex);
+			for (const auto &producer : RptChannelProducers(*it))
+				reachable.insert(producer.rtindex);
 
 	comp.channels.erase(std::remove_if(comp.channels.begin(), comp.channels.end(),
 		[&](const auto &ch) {
@@ -230,10 +252,11 @@ rpt_cost_forward_component(const RptTransferMgr &forward,
 	for (const auto &ch : comp.channels)
 	{
 		comp.est_work_ms += ch.est_cost_ms +
-			rpt_estimated_scan_rows(forward, est, ch.source_rtindex) *
-			keep.at(ch.source_rtindex) * params.bloom_build_ms_per_row +
 			rpt_estimated_scan_rows(forward, est, ch.target_rtindex) *
 			params.bloom_probe_ms_per_row;
+		for (const auto &producer : RptChannelProducers(ch))
+			comp.est_work_ms += rpt_estimated_scan_rows(forward, est, producer.rtindex) *
+				keep.at(producer.rtindex) * params.bloom_build_ms_per_row;
 	}
 	const auto &root = forward.vertices[forward.vertex_index_by_rtindex.at(comp.root_rtindex)];
 	comp.est_benefit_ms = root.cardinality * (1 - comp.est_selectivity) *
@@ -266,10 +289,7 @@ RptSelectForward(const RptTransferMgr &forward, const RptForwardParams &params,
 		for (int rtindex : comp.chain_rtindexes)
 		{
 			const RptGraphNode &node = forward.graph.at(rtindex);
-			const RptVertexInfo &source = forward.vertices[forward.vertex_index_by_rtindex.at(rtindex)];
 			auto		e = est.find(rtindex);
-			double		rows = (e != est.end() && e->second.rows >= 0)
-				? e->second.rows : (double) source.cardinality;
 			double		own = e != est.end() ? e->second.selectivity : 1.0;
 			double		k = own;
 			bool		has_incoming = false;
@@ -294,6 +314,7 @@ RptSelectForward(const RptTransferMgr &forward, const RptForwardParams &params,
 				ch.source_key = edge.left_keys.front(); /* out-edge: left = this side */
 				ch.target_key = edge.right_keys.front();
 				ch.est_keep = rpt_transfer_keep(forward, ch, k, ndv_fn, params, est);
+				size_t selected_key = 0;
 				if (params.key_survival)
 					for (size_t key = 1; key < edge.left_keys.size(); ++key)
 					{
@@ -302,10 +323,16 @@ RptSelectForward(const RptTransferMgr &forward, const RptForwardParams &params,
 						candidate.target_key = edge.right_keys[key];
 						candidate.est_keep = rpt_transfer_keep(forward, candidate, k, ndv_fn, params, est);
 						if (candidate.est_keep < ch.est_keep)
+						{
 							ch = candidate;
+							selected_key = key;
+						}
 					}
 				ch.local = edge.local;
 				ch.in_process = ch.local && ch.target_rtindex != root_rtindex;
+				ch.shared_consumers = RptSharedConsumersAt(
+					edge.shared_consumers_by_key, selected_key, edge.shared_consumers);
+				ch.producers.push_back({ch.source_rtindex, ch.source_key});
 				/* The Hash input preserves the base predicates. Without a
 				 * reducer-only incoming filter, the exchange cannot improve
 				 * on that key set and requires an extra scan. */
@@ -324,14 +351,32 @@ RptSelectForward(const RptTransferMgr &forward, const RptForwardParams &params,
 					ch.est_keep > 1 - minimum_hop_rejection)
 					continue;
 
-				/* Sized for what the reducer scan inserts: its rows after its
-				 * own quals -- all of them when the quals were dropped.  An
-				 * exchanged filter folds every segment's keys; rows is what
-				 * one segment of a partitioned table holds. */
-				double		inserted = rows * own;
+				RptForwardChannel *union_channel = NULL;
+				if (!ch.shared_consumers.empty() &&
+					!forward.vertices[forward.vertex_index_by_rtindex.at(ch.target_rtindex)].shared_consumers.empty())
+				{
+					ch.shared_union = true;
+					for (auto &existing : comp.channels)
+						if (existing.shared_union && existing.target_rtindex == ch.target_rtindex &&
+							existing.target_key == ch.target_key)
+						{
+							union_channel = &existing;
+							break;
+						}
+				}
+				if (union_channel)
+				{
+					ch.local = ch.local && union_channel->local;
+					ch.in_process = ch.in_process && union_channel->in_process;
+					ch.est_keep = std::min(1.0, ch.est_keep + union_channel->est_keep);
+					ch.producers.insert(ch.producers.end(), union_channel->producers.begin(),
+						union_channel->producers.end());
+					ch.shared_consumers.insert(union_channel->shared_consumers.begin(),
+						union_channel->shared_consumers.end());
+					comp.est_cost_ms -= union_channel->est_cost_ms;
+				}
 
-				if (!ch.in_process && !source.replicated)
-					inserted *= std::max(1, source.numsegments);
+				double inserted = rpt_channel_inserted(forward, est, ch);
 				if (!size_fn(inserted, &ch.total_elems,
 							 &ch.max_payload, &ch.planned_bytes))
 				{
@@ -344,8 +389,6 @@ RptSelectForward(const RptTransferMgr &forward, const RptForwardParams &params,
 				}
 				if (!ch.in_process)
 				{
-					/* Each hop delivers either to a reducer scan or to the
-					 * root scan in the main plan. */
 					int deliveries = params.width;
 					if (ch.target_rtindex == root_rtindex)
 					{
@@ -354,20 +397,37 @@ RptSelectForward(const RptTransferMgr &forward, const RptForwardParams &params,
 							deliveries = processes->second;
 					}
 					ch.est_cost_ms =
-						(params.ms_per_mib_part * params.width +
+						(params.ms_per_mib_part * params.width * RptChannelProducers(ch).size() +
 						 params.delivery_ms_per_mib * deliveries) *
 						((double) ch.planned_bytes / (1024.0 * 1024.0));
 				}
 				comp.est_cost_ms += ch.est_cost_ms;
-				comp.channels.push_back(ch);
+				if (union_channel)
+					*union_channel = ch;
+				else
+					comp.channels.push_back(ch);
 			}
 			if (!sized)
 				break;
 		}
 
 		for (const RptForwardChannel &ch : comp.channels)
+		{
+			if (ch.shared_union)
+			{
+				const auto &target = forward.vertices[forward.vertex_index_by_rtindex.at(ch.target_rtindex)];
+				auto occurrences = forward.shared_references.find(target.shared_id);
+				if (occurrences == forward.shared_references.end() ||
+					ch.shared_consumers != occurrences->second)
+				{
+					comp.reason = "shared producer has a consumer without a forward filter";
+					sized = false;
+					break;
+				}
+			}
 			if (ch.target_rtindex == root_rtindex)
 				comp.est_selectivity *= ch.est_keep;
+		}
 
 		if (sized && (params.use_total_cost || !params.inplace_probe_keys.empty()))
 		{
@@ -442,6 +502,7 @@ RptDumpForward(const std::vector<RptForwardComponent> &components, std::string *
 		for (const auto &key : comp.inplace_refusals)
 			text << "forward: in-place filter covers " << key.rtindex << '.' << key.attno << '\n';
 		for (const RptForwardChannel &ch : comp.channels)
+		{
 			text << "forward channel " << ch.source_key.rtindex << '.' << ch.source_key.attno
 				 << "->" << ch.target_key.rtindex << '.' << ch.target_key.attno
 				 << " key=" << (ch.condition_key.empty() ? "-" : ch.condition_key)
@@ -449,7 +510,13 @@ RptDumpForward(const std::vector<RptForwardComponent> &components, std::string *
 				 << " est_ms=" << ch.est_cost_ms
 				 << (ch.local ? " local" : "")
 				 << (ch.in_process ? " in-process" : "")
-				 << (ch.main_only ? " shared main subscriber" : "") << '\n';
+				 << (ch.main_only ? " shared main subscriber" : "")
+				 << (ch.shared_union ? " shared union" : "") << '\n';
+			if (ch.shared_union)
+				for (const auto &producer : RptChannelProducers(ch))
+					text << "forward union producer " << producer.rtindex << " key="
+						 << producer.key.rtindex << '.' << producer.key.attno << '\n';
+		}
 	}
 	*out += text.str();
 }

@@ -71,6 +71,7 @@ extern "C"
  */
 static RptGraphEdge *
 rpt_node_add(RptGraphNode *node, int other_rtindex, bool is_forward, bool is_in_edge)
+
 {
 	std::vector<RptGraphEdge> &edges = is_forward
 		? (is_in_edge ? node->forward_stage.in : node->forward_stage.out)
@@ -93,13 +94,19 @@ rpt_node_add_keys(RptGraphNode *node, int other_rtindex,
 				  const std::vector<RptKey> &left_keys,
 				  const std::vector<RptKey> &right_keys,
 				  const std::vector<Oid> &key_types,
-				  bool is_forward, bool is_in_edge)
+				  bool is_forward, bool is_in_edge,
+					  const std::set<int> &shared_consumers = std::set<int>(),
+					  const std::vector<std::set<int> > &shared_consumers_by_key = {})
+
 {
 	RptGraphEdge *edge = rpt_node_add(node, other_rtindex, is_forward, is_in_edge);
 
 	edge->left_keys = left_keys;
 	edge->right_keys = right_keys;
 	edge->key_types = key_types;
+	edge->shared_consumers.insert(shared_consumers.begin(), shared_consumers.end());
+	if (!shared_consumers_by_key.empty())
+		edge->shared_consumers_by_key = shared_consumers_by_key;
 	return edge;
 }
 
@@ -370,12 +377,13 @@ rpt_create_transfer_plan(RptTransferMgr *mgr,
 		/* forward: from the smaller to the larger */
 		if (forward && !protect_right && !mgr->root_rtindexes.count(left_node->rtindex) &&
 			(mgr->vertices[mgr->vertex_index_by_rtindex[left_node->rtindex]].filtered ||
+			 !mgr->vertices[mgr->vertex_index_by_rtindex[left_node->rtindex]].shared_consumers.empty() ||
 			 mgr->bridge_rtindexes.count(left_node->rtindex)))
 		{
 			rpt_node_add_keys(left_node, right_node->rtindex, left_keys, right_keys,
-							  key_types, true, false);
+							  key_types, true, false, edge->shared_consumers, edge->shared_consumers_by_key);
 			rpt_node_add_keys(right_node, left_node->rtindex, left_keys, right_keys,
-							  key_types, true, true);
+							  key_types, true, true, edge->shared_consumers, edge->shared_consumers_by_key);
 		}
 
 		/* backward: from the larger to the smaller */
@@ -730,6 +738,8 @@ RptDumpTransferPlan(const PlannedStmt *stmt, const RptTransferMgr *mgr, StringIn
 	for (int rtindex : mgr->bridge_rtindexes)
 		out << ' ' << rtindex;
 	out << '\n';
+	for (const auto &refusal : mgr->refusals)
+		out << "refusal: " << refusal << '\n';
 
 	for (int rtindex : rtindexes)
 	{
@@ -746,8 +756,16 @@ RptDumpTransferPlan(const PlannedStmt *stmt, const RptTransferMgr *mgr, StringIn
 				alias = rte->eref->aliasname;
 		}
 		out << "vertex " << v.rtindex << ' ' << alias << " rows=" << v.cardinality
-			<< ' ' << (v.filtered ? "filtered" : v.intermediate ? "intermediate" : "unfiltered")
-			<< '\n';
+			<< ' ' << (v.filtered ? "filtered" : v.intermediate ? "intermediate" : "unfiltered");
+		if (v.shared_occurrence)
+			out << " occurrence";
+		if (!v.shared_consumers.empty())
+		{
+			out << " union_inputs=";
+			for (int consumer : v.shared_consumers)
+				out << (consumer == *v.shared_consumers.begin() ? "" : ",") << consumer;
+		}
+		out << '\n';
 	}
 	for (const auto &group : mgr->groups)
 	{

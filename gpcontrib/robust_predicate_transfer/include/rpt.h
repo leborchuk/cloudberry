@@ -157,6 +157,9 @@ struct RptVertexInfo
 	std::vector<AttrNumber> distkeys;
 	std::vector<Oid> distopclasses;
 	std::set<RptKey> join_keys; /* this table's keys over all its edges */
+	bool shared_occurrence = false;
+	int shared_id = -1;
+	std::set<int> shared_consumers;
 };
 
 /*
@@ -178,6 +181,10 @@ struct RptEdgeInfo
 	std::vector<std::pair<RptKey, RptKey> > clauses;
 	bool		protect_left;
 	bool		protect_right;
+	bool		shared_identity = false;
+	bool		aggregate_key = false;
+	std::set<int> shared_consumers;
+	std::vector<std::set<int> > shared_consumers_by_key;
 };
 
 /*
@@ -202,7 +209,16 @@ struct RptGraphEdge
 	std::vector<RptKey> right_keys; /* keys on the larger table's side */
 	std::vector<Oid>	key_types;
 	bool local = false; /* policy permits local merge; never use QD transport */
+	std::set<int> shared_consumers;
+	std::vector<std::set<int> > shared_consumers_by_key;
 };
+
+inline std::set<int>
+RptSharedConsumersAt(const std::vector<std::set<int> > &by_key, size_t index,
+					 const std::set<int> &all)
+{
+	return index < by_key.size() ? by_key[index] : all;
+}
 
 /* Ports dag.hpp's GraphNode: one vertex's full transfer plan. */
 struct RptGraphNode
@@ -259,6 +275,9 @@ struct RptTransferMgr
 	std::map<int, std::map<int, RptEdgeInfo> > neighbor_matrix;
 	/* Logical edges before forward-only SkipUnfilteredTable pruning. */
 	std::map<int, std::map<int, RptEdgeInfo> > logical_neighbor_matrix;
+	std::map<int, Plan *> shared_producers;
+	std::map<int, std::set<int> > shared_references;
+	std::set<std::string> refusals;
 
 	/* rptgraph.cpp: classes and classification. */
 	std::map<RptKey, RptKeyGroup> groups;	/* by class representative key */
@@ -287,6 +306,12 @@ struct RptTransferMgr
  * one key of a conjunctive equality still over-approximates, so this loses
  * selectivity, never rows.
  */
+struct RptForwardProducer
+{
+	int			rtindex = 0;
+	RptKey		key = {0, 0};
+};
+
 struct RptForwardChannel
 {
 	int			source_rtindex = 0;
@@ -304,7 +329,18 @@ struct RptForwardChannel
 	int64		planned_bytes = 0;
 	double		est_cost_ms = 0;
 	double		est_keep = 1;
+	bool		shared_union = false;
+	std::vector<RptForwardProducer> producers;
+	std::set<int> shared_consumers;
 };
+
+inline std::vector<RptForwardProducer>
+RptChannelProducers(const RptForwardChannel &channel)
+{
+	if (!channel.producers.empty())
+		return channel.producers;
+	return {{RptForwardProducer{channel.source_rtindex, channel.source_key}}};
+}
 
 /* One root's forward chain and the decision about it. */
 struct RptForwardComponent

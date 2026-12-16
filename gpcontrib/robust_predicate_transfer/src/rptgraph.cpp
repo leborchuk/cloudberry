@@ -230,27 +230,33 @@ rpt_key_opposite(const RptEdgeInfo *e, size_t clause, int rtindex)
 static void
 rpt_merge_clauses(RptEdgeInfo *old, const RptEdgeInfo &other, bool reversed)
 {
-	size_t		i;
-
-	for (i = 0; i < other.clauses.size(); i++)
+	if (!old->shared_consumers_by_key.empty())
+		old->shared_consumers_by_key.resize(old->clauses.size());
+	for (size_t i = 0; i < other.clauses.size(); i++)
 	{
 		std::pair<RptKey, RptKey> clause = other.clauses[i];
-		bool		have = false;
+		auto coverage = RptSharedConsumersAt(other.shared_consumers_by_key, i,
+			other.shared_consumers);
 		size_t		j;
 
 		if (reversed)
 			std::swap(clause.first, clause.second);
 		for (j = 0; j < old->clauses.size(); j++)
-		{
 			if (old->clauses[j].first == clause.first &&
 				old->clauses[j].second == clause.second)
-			{
-				have = true;
 				break;
-			}
-		}
-		if (!have)
+		if (j == old->clauses.size())
+		{
 			old->clauses.push_back(clause);
+			if (!old->shared_consumers_by_key.empty() || !coverage.empty())
+				old->shared_consumers_by_key.push_back(std::set<int>());
+		}
+		if (!old->shared_consumers_by_key.empty() || !coverage.empty())
+		{
+			if (old->shared_consumers_by_key.empty())
+				old->shared_consumers_by_key.resize(old->clauses.size());
+			old->shared_consumers_by_key[j].insert(coverage.begin(), coverage.end());
+		}
 	}
 }
 
@@ -301,9 +307,16 @@ rpt_upsert_edge(RptTransferMgr *mgr, const RptEdgeInfo &ne)
 		}
 		if (exists)
 		{
+			ij->second.shared_identity = ij->second.shared_identity || ne.shared_identity;
+			ij->second.aggregate_key = ij->second.aggregate_key || ne.aggregate_key;
+			ij->second.shared_consumers.insert(ne.shared_consumers.begin(),
+				ne.shared_consumers.end());
 			changed = before.protect_left != ij->second.protect_left ||
 				before.protect_right != ij->second.protect_right ||
-				before.clauses.size() != ij->second.clauses.size();
+				before.clauses.size() != ij->second.clauses.size() ||
+				before.shared_identity != ij->second.shared_identity ||
+				before.shared_consumers != ij->second.shared_consumers ||
+				before.shared_consumers_by_key != ij->second.shared_consumers_by_key;
 			mgr->neighbor_matrix[j][i] = ij->second;
 		}
 	}
@@ -336,7 +349,7 @@ rpt_skip_unfiltered(RptTransferMgr *mgr)
 	/* Sorted range-table indexes keep iteration and dumps deterministic. */
 	for (i = 0; i < mgr->vertices.size(); i++)
 	{
-		if (mgr->vertices[i].unfiltered)
+		if (mgr->vertices[i].unfiltered && mgr->vertices[i].shared_consumers.empty())
 			unfiltered_rtindexes.push_back(mgr->vertices[i].rtindex);
 		else if (mgr->vertices[i].intermediate)
 			intermediate_rtindexes.push_back(mgr->vertices[i].rtindex);
@@ -415,6 +428,12 @@ rpt_skip_unfiltered(RptTransferMgr *mgr)
 						ne.key_type = out_e->key_type;
 						ne.protect_left = false;
 						ne.protect_right = false;
+						ne.shared_consumers = RptSharedConsumersAt(
+							in_e->shared_consumers_by_key, rep.clause, in_e->shared_consumers);
+						auto out_coverage = RptSharedConsumersAt(
+							out_e->shared_consumers_by_key, oc, out_e->shared_consumers);
+						ne.shared_consumers.insert(out_coverage.begin(), out_coverage.end());
+						ne.shared_consumers_by_key.push_back(ne.shared_consumers);
 
 						if (out_e->left_rtindex == rtindex)
 						{
@@ -585,7 +604,7 @@ RptBuildClasses(RptTransferMgr *mgr)
 			RptEdgeInfo *edge = &eit->second;
 			size_t		c;
 
-			if (edge->protect_left || edge->protect_right)
+			if (edge->shared_identity || edge->protect_left || edge->protect_right)
 				continue;
 			for (c = 0; c < edge->clauses.size(); c++)
 				rpt_union_keys(edge->clauses[c].first, edge->clauses[c].second,
@@ -635,6 +654,22 @@ RptBuildClasses(RptTransferMgr *mgr)
 	}
 
 	rpt_classify_tables(mgr);
-    mgr->logical_neighbor_matrix = mgr->neighbor_matrix;
+	for (auto &vertex : mgr->vertices)
+		if (vertex.shared_occurrence)
+		{
+			vertex.filtered = false;
+			vertex.intermediate = false;
+			vertex.unfiltered = true;
+		}
+	mgr->logical_neighbor_matrix = mgr->neighbor_matrix;
+	for (auto &row : mgr->logical_neighbor_matrix)
+		for (auto &entry : row.second)
+			if (entry.second.aggregate_key ||
+				mgr->vertices[mgr->vertex_index_by_rtindex[row.first]].shared_occurrence)
+			{
+				entry.second.protect_left = entry.second.protect_right = true;
+				auto &reverse = mgr->logical_neighbor_matrix[entry.first][row.first];
+				reverse.protect_left = reverse.protect_right = true;
+			}
 	rpt_skip_unfiltered(mgr);
 }

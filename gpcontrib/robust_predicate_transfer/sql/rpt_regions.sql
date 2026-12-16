@@ -67,7 +67,7 @@ BEGIN
         q := 'WITH w AS MATERIALIZED (SELECT a FROM rpt_b) SELECT * FROM rpt_a a JOIN w ON a.a = w.a';
         dump := rpt_transfer_plan(q);
         IF opt = 'off' THEN
-            IF dump <> ('no transfer regions' || chr(10)) THEN
+            IF dump <> ('refusal: single-reference Shared Scan CTE' || chr(10)) THEN
                 RAISE EXCEPTION 'CteScan boundary crossed: %', dump;
             END IF;
         ELSE
